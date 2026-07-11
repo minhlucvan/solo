@@ -136,6 +136,32 @@ already mean different things there:
 - [ ] Sweep `/opsx:<x>` → `/solo:<mapped>` per §D3 across all 29 files.
 - [ ] Grep for any lingering `opsx` token; expect zero after the sweep.
 
+### Phase 3.5 — Workflow lib layer (`.claude/workflows/lib/`, 8 files)
+
+The lib layer holds the functional landmines. Split into three buckets:
+
+**A — functional (breaks the pipeline if missed):**
+- [ ] `git mv .claude/workflows/lib/openspec.js .claude/workflows/lib/solo-spec.js`; update the
+      **~40 hardcoded `node .claude/workflows/lib/openspec.js …` call sites** (8 workflow scripts +
+      `spec-review-and-quality`/`openspec-sync-specs`/`openspec-propose` skills + `discover.js:242`).
+- [ ] `load-config.js:19` → `CONFIG_NAME = 'solo.config.json'`. `gate-resolver.js` imports
+      `loadConfig` from here, so this single edit propagates to the gate resolver automatically.
+- [ ] **`templates.js:50` → `path.join(dir, 'solo.config.json')`.** THE LANDMINE — `templates.js`
+      does *not* use `load-config.js`; it has its own config lookup. The config-name change must be
+      applied in **two** code sites, not one.
+- [ ] `discover.js:242` — the default always-gate `cmd` string embeds `…/openspec.js validate`;
+      it must track the `solo-spec.js` rename or fallback gate resolution emits a broken command.
+
+**B — `openspec/` directory paths — KEPT under D2 default (no change):**
+`hook-engine.js` (`openspec/hooks/…`), `run-hook.js`, `templates.js` `DEFAULT_DIR`,
+`gate-resolver.js` `openspec/hooks/resolve-gates`, `discover.js` `metaPrefixes`. These are on-disk
+paths, not brand mentions. *If D2 is flipped to rename the dir, all of these become functional edits
+plus the `OPENSPEC_DIR`/`CHANGES_DIR`/`SPECS_DIR` constants in `solo-spec.js`.*
+
+**C — cosmetic prose/comments (fold into Phase 4):**
+`load-config.js` error strings, `gate-resolver.js` header, `run-hook.js` header, `tag-resolver.js:21`,
+`discover.js:5`, `templates.js:22` (`/opsx:template-*` → `/solo:template-*`).
+
 ### Phase 4 — Skill/workflow prose sweep
 - [ ] Replace "mzspec pipeline" / "mzspec-driven" / "the mzspec flow" → "solo pipeline" / "solo flow".
 - [ ] Rebrand workflow `.js` header comments that name `mzspec`/`opsx`.
@@ -163,7 +189,8 @@ already mean different things there:
 - **Behaviour-preserving:** every change is a rename or a string substitution. No control flow in
   the Python package or workflow `.js` logic changes. The 17-test suite is a fast regression guard.
 - **Biggest risk:** a missed call site leaves a workflow invoking a script path that no longer
-  exists. Mitigated by the Phase-6 zero-grep gate.
+  exists (the ~40 `openspec.js` hardcodes), or `templates.js` silently keeps reading the old
+  `mzspec.config.json`. Mitigated by the Phase-6 zero-grep gate.
 - **Rollback:** each phase is one commit; `git revert` restores the prior brand cleanly.
 - **Deferred (not in default scope):** renaming the `openspec/` directory (D2 alt), folding config
   into `solo.yaml` (D1 alt), renaming the internal skills. Each is a clean follow-up change.
