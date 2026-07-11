@@ -162,8 +162,8 @@ if (!change || skipArchive) {
       `Branch: "${codeBranch}"`,
       `1. git switch "${codeBranch}" 2>/dev/null || git switch -c "${codeBranch}" origin/"${codeBranch}"`,
       `2. git pull origin "${codeBranch}" --ff-only 2>/dev/null || true`,
-      `3. Archive: solo-spec archive "${change}" -y 2>/dev/null || { TODAY=$(date +%Y-%m-%d); mkdir -p openspec/changes/archive; mv openspec/changes/"${change}" "openspec/changes/archive/$\{TODAY}-${change}"; }`,
-      `4. git add openspec/changes/archive/ && git commit -m "chore(${change}): archive completed change"`,
+      `3. Archive: solo-spec archive "${change}" -y 2>/dev/null || { TODAY=$(date +%Y-%m-%d); mkdir -p .solo/spec/changes/archive; mv .solo/spec/changes/"${change}" ".solo/spec/changes/archive/$\{TODAY}-${change}"; }`,
+      `4. git add .solo/spec/changes/archive/ && git commit -m "chore(${change}): archive completed change"`,
       `5. git push origin "${codeBranch}"`,
       `Return { archived: true, commitSha } on success.`,
     ].join('\n'),
@@ -217,7 +217,7 @@ if (!mergeResult || !mergeResult.merged) {
 phase('Hooks')
 let hooks = { ran: false, skipped: change ? '' : 'not-an-openspec-change' }
 if (change && !(budget && budget.total && budget.remaining() < reserve)) {
-  const archiveGlob = `$(ls -d openspec/changes/archive/*-${change} 2>/dev/null | head -1)`
+  const archiveGlob = `$(ls -d .solo/spec/changes/archive/*-${change} 2>/dev/null | head -1)`
   const lifecycleCmd =
     `node .claude/workflows/lib/lifecycle.js after-code-pr-merged --change "${change}" ` +
     `--merged-sha "${mergeResult.mergeSha}" --code-pr-number ${prNumber}` +

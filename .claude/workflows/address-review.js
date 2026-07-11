@@ -29,7 +29,7 @@ async function getPromptHooks(event, context = {}) {
   return agent([
     `Event: ${event}`,
     `Change: ${change}`,
-    `Read openspec/hooks/on-${event}.prompt.md and each extensions/*/Hooks/on-${event}.prompt.md.`,
+    `Read .solo/spec/hooks/on-${event}.prompt.md and each extensions/*/Hooks/on-${event}.prompt.md.`,
     'For each file found: return its contents as a string in the array.',
     'If no files found: return an empty array.',
   ].join('\n'), {

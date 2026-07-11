@@ -17,7 +17,7 @@ This skill is the methodology behind, and complements, the repo's automation:
 
 Use those for the mechanics; use this skill for the standard you hold the change to.
 
-**The approval standard:** Approve a change when it definitely improves overall code health, even if it isn't perfect. Perfect code doesn't exist — the goal is continuous improvement. Don't block a change because it isn't exactly how you would have written it. If it improves the codebase, follows the conventions of the touched language (idiomatic Python / Go / TypeScript), and upholds the hard invariants in `openspec/project.md`, approve it.
+**The approval standard:** Approve a change when it definitely improves overall code health, even if it isn't perfect. Perfect code doesn't exist — the goal is continuous improvement. Don't block a change because it isn't exactly how you would have written it. If it improves the codebase, follows the conventions of the touched language (idiomatic Python / Go / TypeScript), and upholds the hard invariants in `.solo/spec/project.md`, approve it.
 
 ## When to Use
 
@@ -264,7 +264,7 @@ When resolving review disputes, apply this hierarchy:
 
 1. **Technical facts and data** override opinions and preferences.
 2. **Language style** (`ruff`/`ruff format` + PEP 8 for Python, `gofmt`/Effective Go for Go, `eslint`/`prettier` for TS) is the authority on style matters.
-3. **The `openspec/project.md` hard invariants** are non-negotiable — a change that breaks one doesn't merge regardless of preference.
+3. **The `.solo/spec/project.md` hard invariants** are non-negotiable — a change that breaks one doesn't merge regardless of preference.
 4. **Codebase consistency** is acceptable if it doesn't degrade overall health.
 
 **Don't accept "I'll clean it up later."** Deferred cleanup rarely happens. Require cleanup before submission unless it's a genuine emergency; otherwise file a tracking ticket with self-assignment.
@@ -369,7 +369,7 @@ Part of code review is dependency review.
 
 - This skill complements the built-in **`/code-review`** and **`/security-review`** slash commands and the **`/solo:address-review`** PR-comment loop. Run those for the mechanics; hold the change to this five-axis standard.
 - **Lifecycle:** non-trivial work flows through OpenSpec — `/solo:propose` → `/solo:spec` → `/solo:spec-pr` → `/solo:implement` (ship-plan → ship-code, with review this skill backs + reconcile) → `/solo:address-review` → `/solo:archive`, all inside the `platform/` submodule. The autonomous `/solo:implement` pipeline gates on the resolver-selected gates, so a review that lets a lint-failing, type-failing, or test-skipping change through will stall it.
-- **Invariants to verify every time** (from `openspec/project.md`): multi-tenant by default (`tenant_id` on every table/query/cache key/log line; cross-tenant joins are bugs; cache keys include an ACL-cohort hash); citations mandatory (`filter` stage carries `refuse_if: no_citations`); `temperature == 0` on `synthesize`/`cite`/`filter`; ACL enforced server-side in `retrieve_kb` with caller identity inherited (never trusted from the model); versions append-only (`BotVersion`/`KBVersion`/golden sets/traces — new child with a parent pointer); the compression invariant (only `memo_schema_ref`-shaped objects cross stage boundaries); MCP as the internal tool boundary (`kb.*`, embedded transport, ACP/A2A out of the retrieval loop); no LangChain/LangGraph/Haystack/LlamaIndex; OpenAPI is the API contract (portal types generated); new bot/capability = `BotVersion`/`BotPolicy` row + prompt file; new engine capability = a lobe/path registry row.
+- **Invariants to verify every time** (from `.solo/spec/project.md`): multi-tenant by default (`tenant_id` on every table/query/cache key/log line; cross-tenant joins are bugs; cache keys include an ACL-cohort hash); citations mandatory (`filter` stage carries `refuse_if: no_citations`); `temperature == 0` on `synthesize`/`cite`/`filter`; ACL enforced server-side in `retrieve_kb` with caller identity inherited (never trusted from the model); versions append-only (`BotVersion`/`KBVersion`/golden sets/traces — new child with a parent pointer); the compression invariant (only `memo_schema_ref`-shaped objects cross stage boundaries); MCP as the internal tool boundary (`kb.*`, embedded transport, ACP/A2A out of the retrieval loop); no LangChain/LangGraph/Haystack/LlamaIndex; OpenAPI is the API contract (portal types generated); new bot/capability = `BotVersion`/`BotPolicy` row + prompt file; new engine capability = a lobe/path registry row.
 - **Build/test gates (polyglot, resolver-selected):**
   - Python (uv member dir `D`): `uv --directory D run ruff check .`, `ruff format --check .`, `pyright`, `python -m pytest -q` (coverage `pytest -q --cov --cov-report=term-missing`).
   - Go (module dir `M`, pinned go 1.24): `go build ./...`, `go vet ./...`, `go test -race ./...` (coverage `go test -race -coverprofile=cover.out ./... && go tool cover -func=cover.out | tail -1`).
@@ -386,6 +386,6 @@ After review is complete:
 - [ ] All Critical issues are resolved
 - [ ] All Important issues are resolved or explicitly deferred with justification
 - [ ] The resolver-selected gates pass (DB-dependent pytest actually ran against pgvector)
-- [ ] The `openspec/project.md` invariants are intact
+- [ ] The `.solo/spec/project.md` invariants are intact
 - [ ] Behavioral guarantees meet the benchmark thresholds where the change affects them
 - [ ] The verification story is documented (what changed, how it was verified)

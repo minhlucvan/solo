@@ -76,7 +76,7 @@ def test_classify_and_resolve(tmp_path: Path) -> None:
     assert classify("packages/core/x.py", cfg)["toolchain"] == "py"
     assert classify("svc/main.go", cfg)["toolchain"] == "go"
     assert classify("web/app.ts", cfg)["toolchain"] == "ts"
-    assert classify("openspec/changes/c1/proposal.md", cfg)["toolchain"] == "meta"
+    assert classify(".solo/spec/changes/c1/proposal.md", cfg)["toolchain"] == "meta"
 
     plan = resolve(["packages/core/x.py", "svc/main.go", "README.md"], cfg)
     assert set(plan["toolchains"]) == {"py", "go"}

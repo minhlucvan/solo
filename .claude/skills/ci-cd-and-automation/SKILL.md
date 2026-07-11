@@ -333,7 +333,7 @@ Slow CI pipeline?
   step.
 - The LLM benchmark gates (faithfulness >= 0.85, citation >= 0.95, p95 <= 12s)
   run nightly / on main — they are the product contract but not a per-PR gate.
-- Capture verification evidence under `openspec/changes/<name>/evidence/`.
+- Capture verification evidence under `.solo/spec/changes/<name>/evidence/`.
 - See the sibling `git-workflow-and-versioning` skill for branch/commit/PR
   discipline (and the submodule gitlink workflow) these gates enforce, and
   `documentation-and-adrs` for recording CI/infra decisions as ADRs or spec

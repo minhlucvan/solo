@@ -16,6 +16,6 @@ Run the `spec-pr` workflow:
 
 `workflow('spec-pr', { change: '<change>', base: 'main' })`
 
-It syncs the change's delta specs into canonical `openspec/specs/`, branches
+It syncs the change's delta specs into canonical `.solo/spec/specs/`, branches
 `spec/<change>`, commits ONLY the spec artifacts + synced canonical specs, and
 opens a code-free spec PR (no auto-merge). Report the PR URL.

@@ -5,8 +5,8 @@ load-config.js, run-hook.js). Resolves ``git diff --name-only`` output into the
 exact, deduped set of gate commands the Verify step must run.
 
 Resolution chain (no centralized config required):
-  1. openspec/hooks/resolve-gates (executable) → its stdout JSON IS the plan.
-  2. solo.config.json present                   → config-driven (back-compat).
+  1. .solo/spec/hooks/resolve-gates (executable) → its stdout JSON IS the plan.
+  2. solo.yaml `pipeline:` section present      → config-driven.
   3. otherwise                                   → zero-config auto-discovery
      (synthesizes the inventory from the repo's own manifests).
 
@@ -333,7 +333,7 @@ def discover(start_dir: str | None = None) -> dict:
     return {
         "toolchains": toolchains,
         "bench": bench,
-        "metaPrefixes": ["openspec/", "docs/", ".claude/", ".github/"],
+        "metaPrefixes": [".solo/", "docs/", ".claude/", ".github/"],
         "always": [
             {"name": "solo-spec-validate", "cmd": 'solo-spec validate "<change>" --strict'}
         ],
@@ -348,7 +348,7 @@ def discover(start_dir: str | None = None) -> dict:
 
 
 def hook_path(name: str, start_dir: str | None = None) -> str:
-    return os.path.join(find_repo_root(start_dir), "openspec", "hooks", name)
+    return os.path.join(find_repo_root(start_dir), ".solo", "spec", "hooks", name)
 
 
 def is_executable(p: str) -> bool:

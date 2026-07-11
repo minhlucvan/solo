@@ -12,7 +12,7 @@ Creates a new OpenSpec change with the standard artifact structure. Run:
 solo-spec new change "<name>"
 ```
 
-This scaffolds `openspec/changes/<name>/` with `proposal.md`, `design.md`, `tasks.md`, and `specs/`.
+This scaffolds `.solo/spec/changes/<name>/` with `proposal.md`, `design.md`, `tasks.md`, and `specs/`.
 
 Then draft:
 - **proposal.md** — what, why, scope, assumptions
@@ -27,7 +27,7 @@ Name convention: `cNNNN-<kebab-slug>` starting from the next available number.
 
 If the change has a visible user-facing surface — new screens, component changes,
 UX improvements, or UI-adjacent work — create `ui.md` following the `ui-design`
-skill (`openspec/changes/<name>/ui.md`). Check the prompt for keywords like
+skill (`.solo/spec/changes/<name>/ui.md`). Check the prompt for keywords like
 "UI", "page", "screen", "component", "form", "frontend", "portal", "dialog",
 "modal", "layout", "navigation", "theme", "responsive", or "mobile" to determine
 if UI design is needed.
@@ -46,9 +46,9 @@ skills, others have nothing but the code.
    - `docs/design/` directory or `docs/design.md`
    - `.claude/skills/*/SKILL.md` files that reference design, UI, or UX
    - `STYLE_GUIDE.md`, `BRAND.md`, or similar
-   - `openspec/patterns/ux-patterns.md` (UX pattern reference, if previously created)
+   - `.solo/spec/patterns/ux-patterns.md` (UX pattern reference, if previously created)
 
-2. **If `openspec/patterns/ux-patterns.md` exists:** Read it. It contains the
+2. **If `.solo/spec/patterns/ux-patterns.md` exists:** Read it. It contains the
    project's UX patterns, abstract business flows, and visual concepts. Reference
    it when creating `ui.md` — the `ui-design` skill expects it.
 

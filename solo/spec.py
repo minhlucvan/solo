@@ -4,7 +4,8 @@ Python port of the former .claude/workflows/lib/solo-spec.js. Reimplements the
 subset of OpenSpec commands that Solo workflows use, with byte-for-byte parity on
 stdout/stderr/exit-codes so the workflow call sites behave identically.
 
-All commands operate on the ``openspec/`` directory in the current working dir.
+All commands operate on the ``.solo/spec/`` directory in the current working
+dir — specs are distributed, so every module folder carries its own contract.
 
 Usage:
     solo-spec init
@@ -44,7 +45,7 @@ def _cwd() -> str:
 
 
 def _openspec_dir() -> str:
-    return os.path.join(_cwd(), "openspec")
+    return os.path.join(_cwd(), ".solo", "spec")
 
 
 def _changes_dir() -> str:
@@ -288,15 +289,15 @@ def init_project() -> None:
         p = os.path.join(_openspec_dir(), d)
         if not os.path.exists(p):
             os.makedirs(p, exist_ok=True)
-            created.append(f"openspec/{d}/")
+            created.append(f".solo/spec/{d}/")
     marker = os.path.join(_openspec_dir(), ".solo-spec.json")
     if not os.path.exists(marker):
         write_json_file(marker, {"version": 1})
-        created.append("openspec/.solo-spec.json")
+        created.append(".solo/spec/.solo-spec.json")
     if created:
-        sys.stdout.write(f"initialized openspec/ ({', '.join(created)})\n")
+        sys.stdout.write(f"initialized .solo/spec/ ({', '.join(created)})\n")
     else:
-        sys.stdout.write("openspec/ already initialized\n")
+        sys.stdout.write(".solo/spec/ already initialized\n")
 
 
 # ─── Instructions ───────────────────────────────────────────────────────

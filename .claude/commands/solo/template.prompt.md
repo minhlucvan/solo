@@ -8,7 +8,7 @@ Consult these skills before acting:
 
 ## Instructions
 
-Manage the optional, skill-like planning templates under `openspec/templates/`
+Manage the optional, skill-like planning templates under `.solo/spec/templates/`
 via the `solo-template` CLI (or the `template` workflow for authored guides):
 
 - `/solo:template-list`   → `solo-template list`

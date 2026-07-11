@@ -1,7 +1,7 @@
 """solo-template — discover + manage optional, skill-like task-planning templates.
 
 Python port of templates.js. A *template* is a folder under ``templatesDir``
-(default ``openspec/templates/``) holding a ``TEMPLATE.md`` with ``name`` +
+(default ``.solo/spec/templates/``) holding a ``TEMPLATE.md`` with ``name`` +
 ``description`` frontmatter and a planning-guide body. Templates are optional:
 during planning the agent lists them and uses one only if it matches the change.
 
@@ -24,7 +24,7 @@ import sys
 import yaml
 
 TEMPLATE_FILE = "TEMPLATE.md"
-DEFAULT_DIR = "openspec/templates"
+DEFAULT_DIR = ".solo/spec/templates"
 
 
 def resolve_dir(explicit_dir: str | None) -> str:

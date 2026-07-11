@@ -47,7 +47,7 @@ async function runAgentHook(event, contextLines) {
       `AGENT-FORM LIFECYCLE HOOK — event "${event}", OpenSpec change "${change}". BEST-EFFORT: NEVER fail; capture problems in errors[].`,
       `Context:`,
       ...contextLines,
-      `1. If openspec/hooks/on-${event}.agent.md does NOT exist → return { found:false, ran:false }. STOP (normal no-op).`,
+      `1. If .solo/spec/hooks/on-${event}.agent.md does NOT exist → return { found:false, ran:false }. STOP (normal no-op).`,
       `2. If it exists → READ it and FOLLOW its instructions as your task, using the context above.`,
       `Return { found, ran, summary, errors }.`,
     ].join('\n'),
@@ -69,7 +69,7 @@ const BASE_AXES = [
 ]
 // UX consistency axis is only added when the change has UI work (ui.md exists)
 // This avoids running an irrelevant axis on backend-only changes
-const UX_AXIS = { key: 'ux-consistency', title: 'UX Pattern Consistency', brief: 'for UI changes with a ui.md: reads the Design Language Reference and cross-checks against the project\'s existing UX patterns (DESIGN.md, design skills, openspec/patterns/ux-patterns.md, or codebase conventions); visual concept alignment is coherent; abstract business flow maps entry→steps→completion→next; ui.md reads as a final design handoff. If no ui.md exists, report that UX consistency is N/A.' }
+const UX_AXIS = { key: 'ux-consistency', title: 'UX Pattern Consistency', brief: 'for UI changes with a ui.md: reads the Design Language Reference and cross-checks against the project\'s existing UX patterns (DESIGN.md, design skills, .solo/spec/patterns/ux-patterns.md, or codebase conventions); visual concept alignment is coherent; abstract business flow maps entry→steps→completion→next; ui.md reads as a final design handoff. If no ui.md exists, report that UX consistency is N/A.' }
 // AXES is populated after preflight once we know if UI work exists
 
 // ---------------------------------------------------------------- schemas
@@ -162,9 +162,9 @@ let pre = await agent(
   [
     cwdPrefix ? `IMPORTANT: ${cwdPrefix}` : '',
     `Preflight for OpenSpec change "${change}". Use Bash. Read-only except the scaffold step below.`,
-    `1. Check if openspec/changes/${change}/ exists. Run: solo-spec status --change "${change}" --json (it errors if absent).`,
+    `1. Check if .solo/spec/changes/${change}/ exists. Run: solo-spec status --change "${change}" --json (it errors if absent).`,
     `2. If it EXISTS: parse changeRoot, proposal/design/tasks artifact paths; read proposal.md for a one-line title; run solo-spec validate "${change}" --strict and report validatePass.`,
-    `3. IMPORTANT — detect delta specs by scanning the filesystem: find openspec/changes/${change}/specs/ -name 'spec.md' 2>/dev/null | sort. Capture these paths as specPaths. Set ready=true ONLY when proposal + tasks exist AND at least one delta spec.md is found under specs/. If no delta specs found, set ready=false, reason="no delta specs under specs/<capability>/ — draft them first".`,
+    `3. IMPORTANT — detect delta specs by scanning the filesystem: find .solo/spec/changes/${change}/specs/ -name 'spec.md' 2>/dev/null | sort. Capture these paths as specPaths. Set ready=true ONLY when proposal + tasks exist AND at least one delta spec.md is found under specs/. If no delta specs found, set ready=false, reason="no delta specs under specs/<capability>/ — draft them first".`,
     !dryRun ? `4. LIFECYCLE (best-effort): once change EXISTS, run \`node .claude/workflows/lib/lifecycle.js before-spec --change "${change}"\` (no-op when unlinked).` : '',
     !dryRun && slug
       ? `5. If it does NOT exist: scaffold it now via "solo-spec new change "${change}"" and draft artifacts following ${SKILL('solo-propose')} and ${SKILL('spec-driven-development')}.`
@@ -208,7 +208,7 @@ const reviews = (await parallel(
         CONTEXT,
         `Axis focus: ${ax.brief}`,
         ax.key === 'structure' ? `Run: solo-spec validate "${change}" --strict --no-interactive — a failure is a Blocker; quote the error.` : '',
-        ax.key === 'consistency' || ax.key === 'completeness' || ax.key === 'ux-consistency' ? `You MAY read the baseline openspec/specs/<capability>/spec.md, openspec/patterns/ux-patterns.md, DESIGN.md, and CLAUDE.md to cross-check.` : '',
+        ax.key === 'consistency' || ax.key === 'completeness' || ax.key === 'ux-consistency' ? `You MAY read the baseline .solo/spec/specs/<capability>/spec.md, .solo/spec/patterns/ux-patterns.md, DESIGN.md, and CLAUDE.md to cross-check.` : '',
         `Return findings strictly scoped to THIS axis. If clean, return an empty findings array with a one-line summary.`,
       ].filter(Boolean).join('\n'),
       { schema: REVIEW, label: `critic:${ax.key}`, phase: 'Cross-validate', agentType: 'general-purpose' },

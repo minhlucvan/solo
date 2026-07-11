@@ -10,7 +10,7 @@ tags: []
 
 Write a structured specification before writing any code. The spec is the shared source of truth between you and the human engineer — it defines what we're building, why, and how we'll know it's done. Code without a spec is guessing.
 
-**This repo (Mezon Mentor Bot / "MeKnow") already implements spec-driven development via [OpenSpec](https://github.com/Fission-AI/OpenSpec).** Don't author a freeform PRD file. This repo **replaced its former RFCs with OpenSpec capability specs**: the canonical record is `openspec/specs/<capability>/spec.md`, and the original RFC prose now lives as rationale in `docs/design/NNNN-<slug>.md`, linked from each capability's `## Purpose`. A `docs/prd.md` exists as background only — **specs are canonical**, do not create a competing PRD. The artifacts are generated and tracked by the `/solo:*` workflow under `openspec/changes/cNNNN-<slug>/`. This skill explains *what to put in those artifacts* — it doesn't replace them.
+**This repo (Mezon Mentor Bot / "MeKnow") already implements spec-driven development via [OpenSpec](https://github.com/Fission-AI/OpenSpec).** Don't author a freeform PRD file. This repo **replaced its former RFCs with OpenSpec capability specs**: the canonical record is `.solo/spec/specs/<capability>/spec.md`, and the original RFC prose now lives as rationale in `docs/design/NNNN-<slug>.md`, linked from each capability's `## Purpose`. A `docs/prd.md` exists as background only — **specs are canonical**, do not create a competing PRD. The artifacts are generated and tracked by the `/solo:*` workflow under `.solo/spec/changes/cNNNN-<slug>/`. This skill explains *what to put in those artifacts* — it doesn't replace them.
 
 ## When to Use
 
@@ -44,7 +44,7 @@ SPECIFY ────────→ PLAN ─────────────
 
 ### Phase 1: Specify → `/solo:propose`, then quality-assure → `/solo:spec`
 
-Start with a high-level vision. Ask the human clarifying questions until requirements are concrete, then run `/solo:propose "<name>"`, which generates `proposal.md` and the delta specs under `openspec/changes/cNNNN-<slug>/specs/`.
+Start with a high-level vision. Ask the human clarifying questions until requirements are concrete, then run `/solo:propose "<name>"`, which generates `proposal.md` and the delta specs under `.solo/spec/changes/cNNNN-<slug>/specs/`.
 
 `/solo:propose` is a **single-pass draft** — it generates artifacts but does not judge their quality. Before planning or implementing, run **`/solo:spec <name>`** to cross-validate the draft across the six spec-review axes (Structure/validity · Clarity/KISS · Testability · Minimality/YAGNI · Consistency/DRY · Completeness) and revise it until clean. The quality bar is the `spec-review-and-quality` skill; the six coverage areas below are *what* to cover, those axes are *how well*. A clean spec is what lets `/solo:implement` produce a complete feature, not a partial one.
 
@@ -63,7 +63,7 @@ Don't silently fill in ambiguous requirements. The proposal's entire purpose is 
 
 **The proposal + delta specs must cover these six core areas** (use this as a review checklist):
 
-1. **Objective** — What are we building and why? Who is the actor (asker in Mezon chat, tenant admin, worker, portal user)? What does success look like? Which `openspec/specs/<capability>` baseline does it extend or change, and which `docs/design/NNNN-*.md` rationale backs it?
+1. **Objective** — What are we building and why? Who is the actor (asker in Mezon chat, tenant admin, worker, portal user)? What does success look like? Which `.solo/spec/specs/<capability>` baseline does it extend or change, and which `docs/design/NNNN-*.md` rationale backs it?
 
 2. **Commands** — Full executable commands with flags, not just tool names. State the touched toolchain(s); the **gate resolver** (`solo-gate`) maps each path to its owning package and runs that toolchain's gates:
    ```
@@ -87,7 +87,7 @@ Don't silently fill in ambiguous requirements. The proposal's entire purpose is 
    apps/worker-*/            → ingest/retrieve/task workers (py); worker-mello/-mezon-go (go)
    apps/portal/              → React 19 portal; types generated from OpenAPI (ts)
    benchmarks/gates/         → deterministic gate scripts backing spec scenarios
-   openspec/changes/<name>/  → this change's proposal, specs, design, tasks, evidence
+   .solo/spec/changes/<name>/  → this change's proposal, specs, design, tasks, evidence
    docs/design/NNNN-*.md     → original RFC rationale, linked from the capability Purpose
    ```
 
@@ -159,8 +159,8 @@ The spec is a living document, not a one-time artifact:
 
 - **Update when decisions change** — If the data model needs to change, update the change's delta specs / `design.md` first, then implement.
 - **Update when scope changes** — Features added or cut should be reflected in `proposal.md` and `tasks.md`.
-- **Commit the change** — The whole `openspec/changes/<name>/` tree belongs in version control alongside the code. (All OpenSpec work happens inside this `platform/` submodule.)
-- **Sync and archive** — Run `/solo:sync` to merge delta specs into `openspec/specs/`, and `/solo:archive` after the PR merges so the baseline always reflects reality.
+- **Commit the change** — The whole `.solo/spec/changes/<name>/` tree belongs in version control alongside the code. (All OpenSpec work happens inside this `platform/` submodule.)
+- **Sync and archive** — Run `/solo:sync` to merge delta specs into `.solo/spec/specs/`, and `/solo:archive` after the PR merges so the baseline always reflects reality.
 
 ## Common Rationalizations
 
@@ -201,7 +201,7 @@ Before proceeding to implementation, confirm:
   introduce a parallel PRD format — the former RFCs are now OpenSpec capability
   specs, with their rationale preserved in `docs/design/NNNN-*.md` (linked from each
   capability's Purpose). `docs/prd.md` is background, not canonical.
-- Read the relevant baseline at `openspec/specs/<capability>/spec.md` before
+- Read the relevant baseline at `.solo/spec/specs/<capability>/spec.md` before
   proposing — it is the canonical record of already-implemented behavior.
 - Bake the repo invariants into Boundaries: `tenant_id` everywhere (every table,
   query, cache key, log line; no cross-tenant joins); citations mandatory
@@ -210,7 +210,7 @@ Before proceeding to implementation, confirm:
   (`BotVersion`/`KBVersion`); MCP is the internal tool boundary (no LangChain);
   only memo-shaped objects cross stage boundaries; a new bot/capability is a new
   `BotVersion`/`BotPolicy` row + prompt file, not code.
-- Capture verification evidence under `openspec/changes/<name>/evidence/`
+- Capture verification evidence under `.solo/spec/changes/<name>/evidence/`
   (resolver-selected gate output + benchmark-gate results). The gate resolver picks
   per-toolchain gates (Python: ruff/pyright/pytest; Go: go vet / test -race; TS:
   pnpm typecheck/lint/test); the LLM-tier benchmark gates (faithfulness >= 0.85,

@@ -244,9 +244,9 @@ def count_cmd(
     module_dir: str = typer.Argument(".", help="Module directory"),
 ):
     p = Path(module_dir)
-    archive_dir = p / "openspec" / "changes" / "archive"
+    archive_dir = p / ".solo" / "spec" / "changes" / "archive"
     shipped = len(list(archive_dir.iterdir())) if archive_dir.is_dir() else 0
-    changes_dir = p / "openspec" / "changes"
+    changes_dir = p / ".solo" / "spec" / "changes"
     pending = 0
     if changes_dir.is_dir():
         pending = len([c for c in changes_dir.iterdir() if c.is_dir() and c.name.startswith("c")])

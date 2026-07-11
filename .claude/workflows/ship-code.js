@@ -11,8 +11,8 @@ export const meta = {
     { title: 'Evidence',            detail: 'write test results, coverage, gates to evidence/' },
     { title: 'Merge',               detail: '(--local) git switch <base> && git merge --{squash,no-ff,ff-only} feat/<change>' },
     { title: 'Post-merge verify',   detail: '(--local) re-run gates on <base> post-merge; halt on failure' },
-    { title: 'Sync',                detail: 'reconcile delta vs the already-merged canonical specs; drift → stop (remote). --local: merge delta into openspec/specs/' },
-    { title: 'Archive',             detail: '(--local) mv openspec/changes/<c>/ → archive/YYYY-MM-DD-<c>/' },
+    { title: 'Sync',                detail: 'reconcile delta vs the already-merged canonical specs; drift → stop (remote). --local: merge delta into .solo/spec/specs/' },
+    { title: 'Archive',             detail: '(--local) mv .solo/spec/changes/<c>/ → archive/YYYY-MM-DD-<c>/' },
     { title: 'Tag',                 detail: '(--local, --bump) optional git tag -a vX.Y.Z on main' },
     { title: 'Open PR',             detail: '(--local, --openPr) push feat/<change> + gh pr create for review' },
     { title: 'Cleanup',             detail: '(--local) chore commit + branch -D + optional push main + post-merge.md' },
@@ -77,7 +77,7 @@ const handoffDir = `.handoff/${change}`
 
 // ---------------------------------------------------------------- agent-form lifecycle hook (best-effort)
 // Workflow bodies cannot require() shared libs, so this compact runner is inlined per workflow.
-// Runs the repo-defined openspec/hooks/on-<event>.agent.md so a project can wire lifecycle events
+// Runs the repo-defined .solo/spec/hooks/on-<event>.agent.md so a project can wire lifecycle events
 // to a backlog board WITHOUT a built-in adapter or config.
 const HOOK_RESULT = {
   type: 'object', additionalProperties: false, required: ['found', 'ran'],
@@ -85,7 +85,7 @@ const HOOK_RESULT = {
 }
 
 // ---------------------------------------------------------------- hook prefetch (one read, not per-event)
-// The prompt hooks (openspec/hooks/on-<event>.prompt.md) are tiny static "consult these skills" files,
+// The prompt hooks (.solo/spec/hooks/on-<event>.prompt.md) are tiny static "consult these skills" files,
 // but ship-code touches ~11 events per run — two of them inside the per-unit loop. Spawning a full
 // file-reading agent every time was the pipeline's single biggest source of near-empty agents. Read
 // EVERY hook file ONCE, up front, on the cheapest model, into a map; getPromptHooks() then becomes a
@@ -110,8 +110,8 @@ async function prefetchHooks() {
   HOOK_PREFETCH_TRIED = true
   const res = await agent([
     `Read every OpenSpec pipeline hook file in ONE pass and return them keyed by event. Use Bash (read-only).`,
-    `PROMPT hooks: for each file matching openspec/hooks/on-*.prompt.md and extensions/*/Hooks/on-*.prompt.md, the key is the "<event>" between "on-" and ".prompt.md"; the value is that file's FULL contents. If an event has files in both locations, concatenate them (openspec/ first) separated by a blank line.`,
-    `AGENT hooks: collect the "<event>" of every openspec/hooks/on-<event>.agent.md and extensions/*/Hooks/on-<event>.agent.md that exists.`,
+    `PROMPT hooks: for each file matching .solo/spec/hooks/on-*.prompt.md and extensions/*/Hooks/on-*.prompt.md, the key is the "<event>" between "on-" and ".prompt.md"; the value is that file's FULL contents. If an event has files in both locations, concatenate them (.solo/spec/ first) separated by a blank line.`,
+    `AGENT hooks: collect the "<event>" of every .solo/spec/hooks/on-<event>.agent.md and extensions/*/Hooks/on-<event>.agent.md that exists.`,
     `Return { promptHooks: { "<event>": "<text>", ... }, agentHookEvents: ["<event>", ...] } — {} / [] when none exist.`,
   ].join('\n'), { schema: HOOKS_PREFETCH, label: 'prefetch-hooks', phase: 'Hooks', agentType: 'general-purpose', model: 'haiku', effort: 'low' })
   if (!res) { log('prefetch-hooks failed — falling back to per-event hook reads'); return false }
@@ -123,8 +123,8 @@ async function prefetchHooks() {
 // Fallback single-event prompt-hook read (used only when the batch prefetch failed).
 async function readOnePromptHook(event) {
   const r = await agent([
-    `Read openspec/hooks/on-${event}.prompt.md and each extensions/*/Hooks/on-${event}.prompt.md. Bash read-only.`,
-    `Return { text } = their full contents concatenated (openspec/ first, blank line between), or "" if none exist.`,
+    `Read .solo/spec/hooks/on-${event}.prompt.md and each extensions/*/Hooks/on-${event}.prompt.md. Bash read-only.`,
+    `Return { text } = their full contents concatenated (.solo/spec/ first, blank line between), or "" if none exist.`,
   ].join('\n'), { schema: ONE_HOOK, label: `prompt-hook:${event}`, phase: 'Hooks', agentType: 'general-purpose', model: 'haiku', effort: 'low' })
   const t = r && r.text ? r.text : ''
   return t ? [t] : []
@@ -141,8 +141,8 @@ async function runAgentHook(event, contextLines) {
       `AGENT-FORM LIFECYCLE HOOK — event "${event}", OpenSpec change "${change}". BEST-EFFORT: NEVER fail; capture problems in errors[].`,
       `Context:`,
       ...contextLines,
-      `1. If openspec/hooks/on-${event}.agent.md does NOT exist → return { found:false, ran:false }. STOP (normal no-op).`,
-      `2. If it exists → READ it and FOLLOW its instructions as your task, using the context above. It may use gh/git/node. It typically reads the linked GitHub issue from openspec/changes/${change}/github.json and updates the issue/board. Summarise what you actually did in summary; set found:true and ran:true (or ran:false + an errors[] entry if its instructions failed).`,
+      `1. If .solo/spec/hooks/on-${event}.agent.md does NOT exist → return { found:false, ran:false }. STOP (normal no-op).`,
+      `2. If it exists → READ it and FOLLOW its instructions as your task, using the context above. It may use gh/git/node. It typically reads the linked GitHub issue from .solo/spec/changes/${change}/github.json and updates the issue/board. Summarise what you actually did in summary; set found:true and ran:true (or ran:false + an errors[] entry if its instructions failed).`,
       `Return { found, ran, summary, errors }.`,
     ].join('\n'),
     { schema: HOOK_RESULT, label: `hook:${event}`, phase: 'Hooks', agentType: 'general-purpose' },
@@ -403,7 +403,7 @@ const pre = await agent(
         ? `   - WORKTREE PATH: branch will be created inside the worktree. branchReady=true, branchName="${branch}". Skip branch creation.`
         : `   - Create/checkout branch "${branch}" (git checkout -b "${branch}" from the freshly-synced "${base}", or git checkout "${branch}" if it already exists); confirm not on "${base}"; branchReady=true.`,
     local ? `7. For LOCAL PATH: also check the base branch exists (git rev-parse --verify ${base}); capture its sha as baseSha for the merge phase. If base does not exist, ok=false+reason+STOP.` : ``,
-    `8. SPEC-MERGED GATE: this stage implements AGAINST an already-merged spec contract (the spec PR from /solo:spec-pr lands canonical specs on ${base} first). For each capability under the change's delta specs, confirm a canonical openspec/specs/<capability>/spec.md exists on this branch. If a delta ADDS a capability whose canonical spec is absent, the spec PR was not merged → ok=false, reason="spec PR not merged — run /solo:spec-pr ${change}, merge it, then branch ${branch} from an updated ${base}". (A MODIFIED-but-unsynced spec is caught later by the Sync reconcile drift guard.)`,
+    `8. SPEC-MERGED GATE: this stage implements AGAINST an already-merged spec contract (the spec PR from /solo:spec-pr lands canonical specs on ${base} first). For each capability under the change's delta specs, confirm a canonical .solo/spec/specs/<capability>/spec.md exists on this branch. If a delta ADDS a capability whose canonical spec is absent, the spec PR was not merged → ok=false, reason="spec PR not merged — run /solo:spec-pr ${change}, merge it, then branch ${branch} from an updated ${base}". (A MODIFIED-but-unsynced spec is caught later by the Sync reconcile drift guard.)`,
     dryRun ? `` : `9. LIFECYCLE (best-effort — NEVER fail preflight on this): run \`node .claude/workflows/lib/lifecycle.js before-ship --change "${change}" --branch "${branch}"\` to log "implementation starting" on the linked ticket. No-ops when the change isn't linked to a ticket; on any error, log and CONTINUE.`,
     `Return the structured result; do not implement anything here.`,
   ].filter(Boolean).join('\n'),
@@ -510,7 +510,7 @@ if (worktree) {
       `   - Capture gatesRun array and coverage string`,
       ``,
       `4. CODE REVIEW:`,
-      `   - git diff ${base}..HEAD --stat; git diff ${base}..HEAD -- . ':(exclude)openspec/' ':(exclude).handoff/'`,
+      `   - git diff ${base}..HEAD --stat; git diff ${base}..HEAD -- . ':(exclude).solo/spec/' ':(exclude).handoff/'`,
       `   - Categorize findings: blocker/required/nit/fyi on axes: correctness/readability/architecture/security/performance`,
       `   - BLOCKER: correctness bug; security issue; breaks platform invariant; contradicts merged spec`,
       `   - PASS = no blockers AND <= 2 required findings`,
@@ -523,9 +523,9 @@ if (worktree) {
       `   - Write coverage.txt (per-toolchain coverage summary)`,
       ``,
       `6. SYNC (RECONCILE):`,
-      `   - Confirm openspec/specs/ is clean: git diff --name-only -- openspec/specs/ (expect empty)`,
+      `   - Confirm .solo/spec/specs/ is clean: git diff --name-only -- .solo/spec/specs/ (expect empty)`,
       `   - Invoke the solo-sync-specs skill to re-sync delta specs against canonical`,
-      `   - DRIFT CHECK: if git diff --name-only -- openspec/specs/ is non-empty, set drift=true, driftPaths=those files, and REVERT`,
+      `   - DRIFT CHECK: if git diff --name-only -- .solo/spec/specs/ is non-empty, set drift=true, driftPaths=those files, and REVERT`,
       `   - If drift=true, STOP after revert (return ok=false, failureLog="spec drift: <files>")`,
       ``,
       `7. CHANGELOG:`,
@@ -720,7 +720,7 @@ if (!worktreeDidImplement) {
     review = await agent(
       [
         `Code review of change "${change}" on branch "${branch}" vs base "${base}". Read-only audit. ${await getPromptHooks('on-review', { change }).then(h => h.join(' '))}`,
-        `1. Compute the diff: git diff "${base}..${branch}" --stat ; git diff "${base}..${branch}" -- . ':(exclude)openspec/' ':(exclude).handoff/' | head -1500.`,
+        `1. Compute the diff: git diff "${base}..${branch}" --stat ; git diff "${base}..${branch}" -- . ':(exclude).solo/spec/' ':(exclude).handoff/' | head -1500.`,
         `2. Categorize findings by severity: blocker / required / nit / fyi. Axes: correctness / readability / architecture / security / performance. For each finding give file:line, problem, suggestion.`,
         `3. BLOCKER criteria — any of: correctness bug; security issue; breaks a platform invariant (multi-tenant: tenant_id on every query/cache key + ACL-cohort hash, cross-tenant joins; citations-mandatory: filter refuse_if no_citations; temperature==0 on synthesize/cite/filter; ACL server-side in retrieve_kb with caller identity inherited never trusted from model; append-only BotVersion/KBVersion; MCP internal tool boundary; no LangChain/LangGraph; OpenAPI is the API contract, portal types generated); the implementation contradicts the merged spec; or a test does not actually assert the spec scenario.`,
         `4. PASS = no blockers AND <= 2 required findings. Else FAIL.`,
@@ -775,15 +775,15 @@ if (!worktreeDidImplement) {
         ? [
             // LOCAL escape hatch: no prior spec PR — sync delta→canonical and KEEP the edits
             // (they are committed in the merge chore commit below). No drift guard here.
-            `Sync the delta specs for change "${change}" into the canonical specs: invoke Skill({ skill: "solo-sync-specs" }) for change "${change}". Merges ADDED/MODIFIED/REMOVED/RENAMED from ${pre.specPaths.join(', ')} into openspec/specs/<capability>/spec.md, idempotent.`,
-            `Do NOT commit (the merge phase stages openspec/specs/). Set synced=true if it ran, drift=false, driftPaths=[].`,
+            `Sync the delta specs for change "${change}" into the canonical specs: invoke Skill({ skill: "solo-sync-specs" }) for change "${change}". Merges ADDED/MODIFIED/REMOVED/RENAMED from ${pre.specPaths.join(', ')} into .solo/spec/specs/<capability>/spec.md, idempotent.`,
+            `Do NOT commit (the merge phase stages .solo/spec/specs/). Set synced=true if it ran, drift=false, driftPaths=[].`,
           ].join('\n')
         : [
             // REMOTE/spec-first: the contract was merged by /solo:spec-pr — this is a RECONCILE.
             `RECONCILE the delta specs for change "${change}" against the already-merged canonical specs. Use Bash + Skill({ skill: "solo-sync-specs" }).`,
-            `1. Confirm openspec/specs/ is clean: git diff --name-only -- openspec/specs/ (expect empty).`,
+            `1. Confirm .solo/spec/specs/ is clean: git diff --name-only -- .solo/spec/specs/ (expect empty).`,
             `2. Invoke Skill({ skill: "solo-sync-specs" }) for change "${change}" — merge from ${pre.specPaths.join(', ')}, idempotent.`,
-            `3. DRIFT CHECK: git diff --name-only -- openspec/specs/ . If NON-EMPTY, implementation changed the contract beyond the merged spec PR → set drift=true, driftPaths=those files, and REVERT (git checkout -- openspec/specs/) so this run never silently changes the contract. If EMPTY, drift=false (contract already in sync).`,
+            `3. DRIFT CHECK: git diff --name-only -- .solo/spec/specs/ . If NON-EMPTY, implementation changed the contract beyond the merged spec PR → set drift=true, driftPaths=those files, and REVERT (git checkout -- .solo/spec/specs/) so this run never silently changes the contract. If EMPTY, drift=false (contract already in sync).`,
             `Do NOT commit. Return synced, drift, driftPaths.`,
           ].join('\n'),
       { schema: SYNCED, label: local ? 'sync-specs' : 'reconcile-specs', phase: 'Sync', agentType: 'general-purpose' },
@@ -812,7 +812,7 @@ if (local) {
       `Strategy = "${mergeStrategy}".`,
       `1. git rev-parse --abbrev-ref HEAD — MUST equal "${branch}". Else merged=false, reason="not on ${branch}", STOP.`,
       `2. git rev-parse "${base}" — capture baseSha (the tip of base before merge).`,
-      `3. Commit the change's own pre-merge artifacts on ${branch} so the tree is clean for the merge — the Evidence and Sync phases just wrote the evidence bundle (${pre.changeRoot}/evidence/), the synced delta specs (openspec/specs/), and the ticked tasks (${pre.tasksPath}) WITHOUT committing. Stage exactly those paths (NEVER git add -A): \`git add "${pre.changeRoot}" "openspec/specs" "${pre.tasksPath}"\`. If \`git diff --cached --quiet\` shows staged changes, commit them: \`git commit -s -m "chore(${change}): evidence + synced delta specs" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"\`. THEN run git status --porcelain: if the tree is STILL dirty with any file OUTSIDE {${pre.changeRoot}, openspec/specs, ${pre.tasksPath}, .claude/, .handoff/}, merged=false, reason="unexpected dirty tree on ${branch}: <files>; commit/stash first", STOP.`,
+      `3. Commit the change's own pre-merge artifacts on ${branch} so the tree is clean for the merge — the Evidence and Sync phases just wrote the evidence bundle (${pre.changeRoot}/evidence/), the synced delta specs (.solo/spec/specs/), and the ticked tasks (${pre.tasksPath}) WITHOUT committing. Stage exactly those paths (NEVER git add -A): \`git add "${pre.changeRoot}" ".solo/spec/specs" "${pre.tasksPath}"\`. If \`git diff --cached --quiet\` shows staged changes, commit them: \`git commit -s -m "chore(${change}): evidence + synced delta specs" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"\`. THEN run git status --porcelain: if the tree is STILL dirty with any file OUTSIDE {${pre.changeRoot}, .solo/spec/specs, ${pre.tasksPath}, .claude/, .handoff/}, merged=false, reason="unexpected dirty tree on ${branch}: <files>; commit/stash first", STOP.`,
       `4. git switch "${base}". If the switch fails because ${base} has uncommitted tracked changes, merged=false, reason="<base> is dirty; commit/stash first" — NEVER auto-stash.`,
       `5. Apply the merge:`,
       `   - squash:    git merge --squash "${branch}"  (stages changes; does NOT commit yet)`,
@@ -871,17 +871,17 @@ if (local) {
   }
   log(`post-merge verify passed on ${base}`)
 
-  // Phase 5d: Archive — mv openspec/changes/<c>/ → openspec/changes/archive/YYYY-MM-DD-<c>/
+  // Phase 5d: Archive — mv .solo/spec/changes/<c>/ → .solo/spec/changes/archive/YYYY-MM-DD-<c>/
   phase('Archive')
-  const archiveTarget = `openspec/changes/archive/${DATE}-${change}`
+  const archiveTarget = `.solo/spec/changes/archive/${DATE}-${change}`
   if (archive) {
     archived = await agent(
       [
         `Archive OpenSpec change "${change}". ${await getPromptHooks('on-archive', { change }).then(h => h.join(' '))}`,
         `1. solo-spec list --json — confirm "${change}" is ACTIVE. If not active (already archived?), set archived=false, reason="already archived or not in active list — re-run is a no-op", STOP.`,
         `2. If the directory "${archiveTarget}" already exists, set archived=false, reason="target exists: ${archiveTarget}", STOP.`,
-        `3. mkdir -p openspec/changes/archive && mv "openspec/changes/${change}" "${archiveTarget}".`,
-        `4. Create or append to openspec/changes/archive/INDEX.md (one row per archived change):`,
+        `3. mkdir -p .solo/spec/changes/archive && mv ".solo/spec/changes/${change}" "${archiveTarget}".`,
+        `4. Create or append to .solo/spec/changes/archive/INDEX.md (one row per archived change):`,
         `   | ${DATE} | ${change} | ${mergeResult.mergeSha} | <title from proposal.md> |`,
         `   (Use a markdown table with header row; create the file with the header row if it does not exist.)`,
         `5. Verify: solo-spec list --json — "${change}" must now NOT be active. solo-spec status --change "${change}" returns "not found" (that is success).`,
@@ -992,8 +992,8 @@ if (local) {
       `2. Stage ONLY these explicit paths (NEVER git add -A):`,
       `     ${evidenceDirArchived}`,
       `     CHANGELOG.md`,
-      `     openspec/specs/`,
-      `     openspec/changes/archive/`,
+      `     .solo/spec/specs/`,
+      `     .solo/spec/changes/archive/`,
       `     ${tagged.tag ? 'NOTHING (tag is a ref, not a file); skip tag here' : ''}`,
       `   Use: git add <each-path>  (one at a time, in the order above).`,
       `3. ONE chore commit (use -s to sign off, do NOT bypass hooks):`,

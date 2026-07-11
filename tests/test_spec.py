@@ -42,9 +42,9 @@ have_node = shutil.which("node") is not None and NODE_CLI.exists()
 def test_init_and_list(tmp_path: Path) -> None:
     r = run_py(["init"], tmp_path)
     assert r.returncode == 0
-    assert "initialized openspec/" in r.stdout
-    assert (tmp_path / "openspec" / "changes" / "archive").is_dir()
-    assert (tmp_path / "openspec" / ".solo-spec.json").exists()
+    assert "initialized .solo/spec/" in r.stdout
+    assert (tmp_path / ".solo" / "spec" / "changes" / "archive").is_dir()
+    assert (tmp_path / ".solo" / "spec" / ".solo-spec.json").exists()
 
     # second init is idempotent
     r2 = run_py(["init"], tmp_path)
@@ -59,7 +59,7 @@ def test_new_validate_archive_cycle(tmp_path: Path) -> None:
     r = run_py(["new", "change", "c0001-demo"], tmp_path)
     assert r.returncode == 0
     assert r.stdout.strip() == "created change: c0001-demo"
-    assert (tmp_path / "openspec" / "changes" / "c0001-demo" / "proposal.md").exists()
+    assert (tmp_path / ".solo" / "spec" / "changes" / "c0001-demo" / "proposal.md").exists()
 
     # list now shows it active
     assert json.loads(run_py(["list"], tmp_path).stdout)["active"] == ["c0001-demo"]
@@ -88,7 +88,7 @@ def test_validate_missing_change(tmp_path: Path) -> None:
 def test_validate_strict_delta_prefix(tmp_path: Path) -> None:
     run_py(["init"], tmp_path)
     run_py(["new", "change", "c0002"], tmp_path)
-    spec_dir = tmp_path / "openspec" / "changes" / "c0002" / "specs" / "cap"
+    spec_dir = tmp_path / ".solo" / "spec" / "changes" / "c0002" / "specs" / "cap"
     spec_dir.mkdir(parents=True)
     # bad first line under --strict
     (spec_dir / "spec.md").write_text("# Not A Delta\n")

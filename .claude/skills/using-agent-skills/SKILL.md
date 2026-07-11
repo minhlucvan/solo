@@ -76,7 +76,7 @@ When you encounter inconsistencies, conflicting requirements, or unclear specifi
 4. Wait for resolution before continuing.
 
 **Bad:** Silently picking one interpretation and hoping it's right.
-**Good:** "I see X in the `openspec/specs/` baseline but Y in the existing code. Which takes precedence?"
+**Good:** "I see X in the `.solo/spec/specs/` baseline but Y in the existing code. Which takes precedence?"
 
 ### 3. Push Back When Warranted
 
@@ -117,7 +117,7 @@ Your job is surgical precision, not unsolicited renovation.
 
 Every skill includes a verification step. A task is not complete until verification passes. "Seems right" is never sufficient — there must be evidence from the **resolver gates**: `uv run ruff`/`pyright`/`pytest` for Python members, `go build/vet/test -race` (go 1.24) for Go modules, `pnpm typecheck/lint/test` for `apps/portal`, `bash benchmarks/ci-free-gates.sh` for the benchmark ladder, plus `solo-spec validate "<change>" --strict` on every change.
 
-Capture that evidence under `openspec/changes/<name>/evidence/` so reviewers can see proof — command output, test logs, gate results — not just claims.
+Capture that evidence under `.solo/spec/changes/<name>/evidence/` so reviewers can see proof — command output, test logs, gate results — not just claims.
 
 ## Failure Modes to Avoid
 
@@ -166,7 +166,7 @@ For a complete change, the typical sequence is:
 12. /solo:implement                  → ship-plan → ship-code (Red→Green) → verify (resolver gates)
                                    → reconcile → changelog → open the CODE PR
 13. /solo:address-review        → Respond to PR feedback
-14. /solo:archive               → After PR merges, move change to openspec/changes/archive/
+14. /solo:archive               → After PR merges, move change to .solo/spec/changes/archive/
 ```
 
 Not every task needs every skill. A bug fix might only need: `debugging-and-error-recovery` → `test-driven-development` → `code-review-and-quality`.
@@ -197,12 +197,12 @@ Not every task needs every skill. A bug fix might only need: `debugging-and-erro
 
 - The router's "spec" node is OpenSpec: never hand-write a competing PRD format —
   run `/solo:propose` and let it generate `proposal.md`, delta specs, `design.md`,
-  and `tasks.md`. Read the relevant `openspec/specs/<capability>/spec.md` baseline
+  and `tasks.md`. Read the relevant `.solo/spec/specs/<capability>/spec.md` baseline
   (e.g. `data-model`, `bot-policy`, `ingestion-pipeline`, `retrieve-kb-tool`,
   `retrieval-runtime`, `auth-and-tenancy`, `api-surface`, `mcp-and-skills`) before
   changing a subsystem. Original design rationale lives in `docs/design/NNNN-*.md`
   (the former RFCs).
-- **Evidence lives at `openspec/changes/<name>/evidence/`.** Rule 6 (verify, don't
+- **Evidence lives at `.solo/spec/changes/<name>/evidence/`.** Rule 6 (verify, don't
   assume) is satisfied by the **gate resolver** output — the resolver maps each
   touched path to its owning package and runs that toolchain's gates: `uv run
   ruff`/`pyright`/`pytest` (Python `uv` workspace), `go build/vet/test -race`

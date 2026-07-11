@@ -336,7 +336,7 @@ If you want a local guard, a simple `.git/hooks/pre-commit` that runs the touche
 
 - **Commit** dependency manifests (`pyproject.toml`/`uv.lock`, `go.mod`/`go.sum`,
   `apps/portal/package.json`/`pnpm-lock.yaml`), alembic migrations under
-  `apps/backend/migrations/`, and OpenSpec artifacts under `openspec/`.
+  `apps/backend/migrations/`, and OpenSpec artifacts under `.solo/spec/`.
 - **Commit generated OpenAPI types** for the portal — but regenerate them from the
   backend spec, never hand-edit (the OpenAPI-is-the-contract invariant).
 - **Don't commit** build output (`dist/`, `__pycache__/`, `.pytest_cache/`,
@@ -438,10 +438,10 @@ EOF
   open the PR via `gh`, then **STOPS at the PR** (no auto-merge). `--dry-run` stops
   before push/PR.
 - `/solo:archive` runs **after** the PR merges, moving the change to
-  `openspec/changes/archive/YYYY-MM-DD-<change>/`.
+  `.solo/spec/changes/archive/YYYY-MM-DD-<change>/`.
 - **The superproject gitlink bump** (`cd <funix-mezon-bot> && git add platform && git
   commit`) is a separate, manual step that is never automated or auto-pushed.
-- Capture verification evidence under `openspec/changes/<name>/evidence/`.
+- Capture verification evidence under `.solo/spec/changes/<name>/evidence/`.
 - See the sibling `ci-cd-and-automation` skill for the CI gates (the four-job
   `rag-engine.yml`, checked out `submodules: recursive`) these commits must pass, and
   `documentation-and-adrs` for when a change needs an ADR / spec update.

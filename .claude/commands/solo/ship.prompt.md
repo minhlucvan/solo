@@ -13,7 +13,7 @@ Consult these skills before acting:
 
 2. Determine version bump from user input (`--bump major|minor|patch`). Default: patch.
 
-3. Update `CHANGELOG.md` with changes since last release (read from `openspec/changes/archive/` entries).
+3. Update `CHANGELOG.md` with changes since last release (read from `.solo/spec/changes/archive/` entries).
 
 4. Update version in `solo.yaml`.
 
