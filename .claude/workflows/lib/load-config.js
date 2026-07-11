@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * load-config — locate and load a project's mzspec.config.json.
+ * load-config — locate and load a project's solo.config.json.
  *
  * The config is the single source of truth for the per-toolchain package
  * inventory + gate commands that gate-resolver.js consumes. It is searched for
@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const CONFIG_NAME = 'mzspec.config.json';
+const CONFIG_NAME = 'solo.config.json';
 
 function findConfigPath(startDir) {
   let dir = path.resolve(startDir || process.cwd());
@@ -35,29 +35,29 @@ function findConfigPath(startDir) {
 function validate(config, sourcePath) {
   const where = sourcePath ? ` (${sourcePath})` : '';
   if (!config || typeof config !== 'object') {
-    throw new Error(`mzspec config${where} is not an object`);
+    throw new Error(`solo config${where} is not an object`);
   }
   if (!config.toolchains || typeof config.toolchains !== 'object') {
-    throw new Error(`mzspec config${where} is missing a "toolchains" object`);
+    throw new Error(`solo config${where} is missing a "toolchains" object`);
   }
   for (const [name, tc] of Object.entries(config.toolchains)) {
     if (!Array.isArray(tc.dirs)) {
-      throw new Error(`mzspec config${where}: toolchains.${name}.dirs must be an array`);
+      throw new Error(`solo config${where}: toolchains.${name}.dirs must be an array`);
     }
     if (!Array.isArray(tc.gates)) {
-      throw new Error(`mzspec config${where}: toolchains.${name}.gates must be an array`);
+      throw new Error(`solo config${where}: toolchains.${name}.gates must be an array`);
     }
   }
   if (!Array.isArray(config.always)) {
-    throw new Error(`mzspec config${where} is missing an "always" array`);
+    throw new Error(`solo config${where} is missing an "always" array`);
   }
   if (config.taskSources !== undefined) {
     if (!Array.isArray(config.taskSources)) {
-      throw new Error(`mzspec config${where}: "taskSources" must be an array`);
+      throw new Error(`solo config${where}: "taskSources" must be an array`);
     }
     for (const s of config.taskSources) {
       if (!s || typeof s !== 'object' || !s.name || !s.type) {
-        throw new Error(`mzspec config${where}: each taskSources entry needs { name, type, enabled?, config? }`);
+        throw new Error(`solo config${where}: each taskSources entry needs { name, type, enabled?, config? }`);
       }
     }
   }
@@ -69,7 +69,7 @@ function loadConfig(startDir) {
   if (!p) {
     throw new Error(
       `Could not find ${CONFIG_NAME} walking up from ${path.resolve(startDir || process.cwd())}. ` +
-        `Run the mzspec installer or copy templates/mzspec.config.template.json to your repo root.`
+        `Run the solo installer or copy templates/solo.config.template.json to your repo root.`
     );
   }
   let raw;

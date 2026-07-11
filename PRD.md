@@ -294,7 +294,7 @@ When the user provides feedback:
 | Research verifiability | RESEARCH | Adversarial verification | 1 re-run | User corrects direction |
 | Brief quality | ARCHITECT | AI reviewer | 3 revisions | User revises |
 | Roadmap coverage | DECOMPOSE | AI reviewer | — | User adds missing items |
-| Spec validity | DEVELOP | `openspec validate --strict` | Fix structural | Escalate |
+| Spec validity | DEVELOP | `solo-spec validate --strict` | Fix structural | Escalate |
 | 6-axis spec review | DEVELOP | Parallel AI critics | 2 revisions | Escalate on stall |
 | Test-first discipline | DEVELOP | Handoff validation | — | Block |
 | Red-Green | DEVELOP | Test execution | 3 attempts | Rewrite strategy |

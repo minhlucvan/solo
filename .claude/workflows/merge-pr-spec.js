@@ -236,7 +236,7 @@ const lc = hooks.lifecycle || {}
 const notes = []
 if (change) {
   if (lc.commented) notes.push(`- 🪝 Lifecycle after-spec-pr-merged fired${lc.statusSet ? ' + status advanced' : ''}${lc.projectUpdated ? ' + board updated' : ''}.`)
-  else if (lc.skipped === 'no-link') notes.push(`- 🪝 Change not linked to a GitHub issue — no comment. Link via /opsx:propose-gh to enable lifecycle.`)
+  else if (lc.skipped === 'no-link') notes.push(`- 🪝 Change not linked to a GitHub issue — no comment. Link via /solo:propose-gh to enable lifecycle.`)
   else if (lc.skipped) notes.push(`- 🪝 Lifecycle skipped (${lc.skipped}).`)
 }
 if (hooks.errors && hooks.errors.length) notes.push(`- ⚠️ Hook errors (non-fatal): ${hooks.errors.join('; ')}`)
@@ -255,7 +255,7 @@ return {
     `   PR: ${prUrl}`,
     `   The spec contract is now locked on ${base}.`,
     ``,
-    `**Next:** /opsx:ship-plan ${change} → /opsx:ship-code to implement.`,
+    `**Next:** /solo:plan-change ${change} → /solo:implement to implement.`,
     ...notes,
   ].filter(Boolean).join('\n'),
 }

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pipeline-driver',
   description:
-    'Adaptive, autonomous SDLC driver — the full mzspec flow with no human in the loop. In project mode it runs an adaptive front-end (Explore → Plan → Propose) that synthesizes a doc-grounded PROJECT_BRIEF + ROADMAP from docs/research + docs/engineering and scaffolds only the changes the roadmap still needs, then drives every change through the resumable pipeline (assess → draft → 6-axis spec review + revise → sync contract → plan → implement TDD → local code-review + revise merge gate → merge → regression). A Product-Owner acceptance gate reviews each shipped feature (and each completed milestone) — comparing delivered evidence against the product perspective / milestone exit gate — and feeds actionable feedback back into a bounded fix-forward loop. Dependency-aware, idempotent, budget-aware: re-running resumes where it left off, skips shipped changes, and defers changes whose upstreams have not shipped. A draft→review→revise quality gate is applied at every layer: brief, roadmap, proposal, spec, and code.',
+    'Adaptive, autonomous SDLC driver — the full solo flow with no human in the loop. In project mode it runs an adaptive front-end (Explore → Plan → Propose) that synthesizes a doc-grounded PROJECT_BRIEF + ROADMAP from docs/research + docs/engineering and scaffolds only the changes the roadmap still needs, then drives every change through the resumable pipeline (assess → draft → 6-axis spec review + revise → sync contract → plan → implement TDD → local code-review + revise merge gate → merge → regression). A Product-Owner acceptance gate reviews each shipped feature (and each completed milestone) — comparing delivered evidence against the product perspective / milestone exit gate — and feeds actionable feedback back into a bounded fix-forward loop. Dependency-aware, idempotent, budget-aware: re-running resumes where it left off, skips shipped changes, and defers changes whose upstreams have not shipped. A draft→review→revise quality gate is applied at every layer: brief, roadmap, proposal, spec, and code.',
   phases: [
     { title: 'Explore', detail: 'synthesize a doc-grounded PROJECT_BRIEF (product perspective + milestone exit gates), reviewed & revised' },
     { title: 'Plan', detail: 'author ROADMAP.md mapping milestone → capability → change → status → exit-gate, reviewed & revised' },
@@ -115,7 +115,7 @@ const PO = {
 }
 
 const BASE_AXES = [
-  { key: 'structure', title: 'Structure & validity', brief: 'node openspec validate --strict passes; Purpose + Requirements; SHALL/MUST; >=1 Scenario each; ADDED/MODIFIED/REMOVED/RENAMED format. Structural failures are Blockers.' },
+  { key: 'structure', title: 'Structure & validity', brief: 'node solo-spec validate --strict passes; Purpose + Requirements; SHALL/MUST; >=1 Scenario each; ADDED/MODIFIED/REMOVED/RENAMED format. Structural failures are Blockers.' },
   { key: 'clarity', title: 'Clarity & KISS', brief: 'one requirement = one behavior; plain-language bodies; specific requirement names.' },
   { key: 'testability', title: 'Testability', brief: 'every scenario decidable with concrete literals; definite WHEN/THEN; edge/negative scenarios.' },
   { key: 'minimality', title: 'Minimality & YAGNI', brief: 'only in-scope behavior; future options in design.md, not reqs; no requirement that changes no test.' },
@@ -280,7 +280,7 @@ async function specStage(c, label, st) {
           `2. design.md: architecture decisions, module boundaries, key interfaces/types, data flow (2-4 paragraphs).`,
           `3. tasks.md: 3-8 numbered tasks (task-N: description). Keep any existing "## Depends on".`,
           `4. specs/<capability>/spec.md: "## ADDED Requirements", each Requirement SHALL/MUST with >=1 "#### Scenario:" using concrete WHEN/THEN literals.`,
-          `5. node .claude/workflows/lib/openspec.js validate "${c}" --strict --no-interactive`,
+          `5. node .claude/workflows/lib/solo-spec.js validate "${c}" --strict --no-interactive`,
         ].join('\n'),
         `Return { change, designDrafted, tasksDrafted, specsDrafted, specPaths, capability, validateStatus }.`,
       ].filter(Boolean).join('\n'),
@@ -338,7 +338,7 @@ async function specStage(c, label, st) {
           `1. Read every "${padDir}/*.json" — each is an array of findings for one axis.`,
           `2. Fix EVERY Blocker/Required finding by editing ONLY the change artifacts (proposal/design/tasks/specs). Leave Nit/FYI unless trivial.`,
           `3. Rewrite each "${padDir}/<axis>.json" to keep only the findings that REMAIN unresolved.`,
-          `4. node .claude/workflows/lib/openspec.js validate "${c}" --strict --no-interactive`,
+          `4. node .claude/workflows/lib/solo-spec.js validate "${c}" --strict --no-interactive`,
           `Return { applied, validatePass, remainingOpen (# Blocker+Required still open across all axis files), notes }.`,
         ].join('\n'),
         { schema: REVISE_SUMMARY, label: `revise:${revisions}:${c}`, phase: 'Revise', agentType: 'general-purpose' },
@@ -375,7 +375,7 @@ async function syncContract(c, label) {
     [
       `Make change "${c}"'s contract law by merging its delta specs into the canonical spec tree. You are on "${base}". Use Bash + ${SKILL('openspec-sync-specs')}.`,
       `1. For EACH capability dir D under openspec/changes/${c}/specs/, merge D/spec.md into openspec/specs/D/spec.md (create with Purpose + Requirements if missing; else apply ADDED/MODIFIED/REMOVED/RENAMED). Idempotent.`,
-      `2. node .claude/workflows/lib/openspec.js validate "${c}" --strict --no-interactive (must pass).`,
+      `2. node .claude/workflows/lib/solo-spec.js validate "${c}" --strict --no-interactive (must pass).`,
       `3. Commit only if staged: git add openspec/specs && (git diff --cached --quiet || git commit -m "spec(${c}): sync contract to canonical [ship: skip ci]" --no-verify).`,
       `Return { ok: true } iff every canonical openspec/specs/<cap>/spec.md for this change exists and validate passed; else { ok: false, notes }.`,
     ].join('\n'),
@@ -391,7 +391,7 @@ async function archiveChange(c, label) {
     [
       `Change "${c}" is already implemented (all tasks.md items are done) and its code is on branch "${base}". Finalize it by archiving — do NOT re-implement. Use Bash.`,
       `1. Verify the whole app is green: bash scripts/ci-free-gates.sh 2>&1 | tail -15 — every gate must pass. If any fails, STOP and return { ok: false, notes: "<failing gate>" }.`,
-      `2. Archive: node .claude/workflows/lib/openspec.js archive "${c}" -y 2>&1 (moves openspec/changes/${c} → openspec/changes/archive/YYYY-MM-DD-${c}).`,
+      `2. Archive: node .claude/workflows/lib/solo-spec.js archive "${c}" -y 2>&1 (moves openspec/changes/${c} → openspec/changes/archive/YYYY-MM-DD-${c}).`,
       `3. Commit: git add -A && (git diff --cached --quiet || git commit -m "chore(${c}): archive already-implemented change [ship: skip ci]" --no-verify).`,
       `Return { ok: true } iff gates pass AND openspec/changes/archive/*-${c} now exists; else { ok: false, notes }.`,
     ].join('\n'),

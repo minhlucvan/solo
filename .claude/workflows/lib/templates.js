@@ -19,7 +19,7 @@
  * Templates are OPTIONAL. During planning the agent lists them and uses one only if
  * it matches the change; if there is no template (the common case), planning just
  * proceeds normally. This module is the deterministic surface the template.js
- * workflow + /opsx:template-* commands call (the same way ship-code.js calls the
+ * workflow + /solo:template-* commands call (the same way ship-code.js calls the
  * gate-resolver CLI):
  *
  *   node .claude/workflows/lib/templates.js list [--json] [--dir <d>]
@@ -38,16 +38,16 @@ const TEMPLATE_FILE = 'TEMPLATE.md';
 const DEFAULT_DIR = 'openspec/templates';
 
 // Resolve the templates directory: explicit --dir > config.templatesDir > default,
-// relative to cwd (opsx commands run from the repo root).
+// relative to cwd (solo commands run from the repo root).
 function resolveDir(explicitDir) {
   if (explicitDir) return path.resolve(explicitDir);
   let configured = DEFAULT_DIR;
   try {
-    // Walk up for mzspec.config.json without requiring a valid toolchains block —
+    // Walk up for solo.config.json without requiring a valid toolchains block —
     // discovery must work even on a barely-configured repo.
     let dir = process.cwd();
     for (;;) {
-      const c = path.join(dir, 'mzspec.config.json');
+      const c = path.join(dir, 'solo.config.json');
       if (fs.existsSync(c)) {
         const cfg = JSON.parse(fs.readFileSync(c, 'utf8'));
         if (cfg && typeof cfg.templatesDir === 'string') configured = cfg.templatesDir;

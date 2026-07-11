@@ -1,6 +1,6 @@
 ---
 name: incremental-implementation
-description: Delivers changes incrementally (MeKnow-adapted, polyglot + OpenSpec). Use when implementing any feature or change that touches more than one file in this repo. Use when you're about to write a large amount of code at once, or when a task feels too big to land in one step. Each slice stays buildable and green under the resolver-selected gates (uv/go/pnpm as applicable + ci-free-gates.sh + openspec validate).
+description: Delivers changes incrementally (MeKnow-adapted, polyglot + OpenSpec). Use when implementing any feature or change that touches more than one file in this repo. Use when you're about to write a large amount of code at once, or when a task feels too big to land in one step. Each slice stays buildable and green under the resolver-selected gates (uv/go/pnpm as applicable + ci-free-gates.sh + solo-spec validate).
 tags: []
 ---
 
@@ -8,12 +8,12 @@ tags: []
 
 ## Overview
 
-Build in thin vertical slices — implement one piece, test it, verify it, then expand. Avoid implementing an entire feature in one pass. Each increment should leave the system in a working, testable state. This is the execution discipline that makes large features manageable, and it is exactly how `/opsx:ship-code` works through an OpenSpec change's work-units: one unit, Red→Green→one commit (ticking `tasks.md` off), before the next.
+Build in thin vertical slices — implement one piece, test it, verify it, then expand. Avoid implementing an entire feature in one pass. Each increment should leave the system in a working, testable state. This is the execution discipline that makes large features manageable, and it is exactly how `/solo:implement` works through an OpenSpec change's work-units: one unit, Red→Green→one commit (ticking `tasks.md` off), before the next.
 
 ## When to Use
 
 - Implementing any multi-file change
-- Working through the work-units of an OpenSpec change (`/opsx:ship-code`)
+- Working through the work-units of an OpenSpec change (`/solo:implement`)
 - Building a new feature from a task breakdown
 - Refactoring existing code
 - Any time you're tempted to write more than ~100 lines before testing
@@ -39,7 +39,7 @@ For each slice:
 
 1. **Implement** the smallest complete piece of functionality
 2. **Test** — run the narrow test target in the touched package's language; write the test first per `test-driven-development`
-3. **Verify** — the resolver-selected gates stay green (uv/go/pnpm as applicable for the touched packages + `ci-free-gates.sh` on py/bench changes + `openspec validate "<change>" --strict`)
+3. **Verify** — the resolver-selected gates stay green (uv/go/pnpm as applicable for the touched packages + `ci-free-gates.sh` on py/bench changes + `solo-spec validate "<change>" --strict`)
 4. **Commit** — save progress with a descriptive message; tick off the matching `tasks.md` item if you're inside an OpenSpec change
 5. **Move to the next slice** — carry forward, don't restart
 
@@ -186,7 +186,7 @@ synthesize stage yet — that's the next increment.
 
 Write the failing test first (per test-driven-development), then implement.
 After implementing, run the resolver-selected gates for the touched package
-(uv ruff/format/pyright/pytest, plus ci-free-gates.sh and openspec validate)
+(uv ruff/format/pyright/pytest, plus ci-free-gates.sh and solo-spec validate)
 to verify nothing is broken. If DB-dependent tests skip, bring up pgvector
 with docker compose -f docker-compose.dev.yml and set DATABASE_URL."
 ```
@@ -202,7 +202,7 @@ After each increment, verify:
 - [ ] The touched package(s) still build/typecheck (`pyright` / `go build ./...` / `pnpm typecheck`)
 - [ ] Lint/format are clean (`ruff check` + `ruff format --check` / `go vet` / `pnpm lint`)
 - [ ] `bash benchmarks/ci-free-gates.sh` is green if a py/bench file changed
-- [ ] `openspec validate "<change>" --strict` passes
+- [ ] `solo-spec validate "<change>" --strict` passes
 - [ ] The new functionality works as expected (narrow test green)
 - [ ] If inside an OpenSpec change, the matching `tasks.md` item is ticked
 - [ ] The change is committed with a descriptive message
@@ -241,13 +241,13 @@ After each increment, verify:
 After completing all increments for a task:
 
 - [ ] Each increment was individually tested and committed
-- [ ] The resolver-selected gates pass for every touched package (uv/go/pnpm as applicable + `ci-free-gates.sh` + `openspec validate "<change>" --strict`)
+- [ ] The resolver-selected gates pass for every touched package (uv/go/pnpm as applicable + `ci-free-gates.sh` + `solo-spec validate "<change>" --strict`)
 - [ ] The feature works end-to-end as specified (exercise the benchmark ladder / `pnpm test:e2e` if it touches the answer pipeline or portal)
 - [ ] No uncommitted changes remain
 
 ## MeKnow notes
 
-- **OpenSpec lifecycle.** Start non-trivial work with `/opsx:propose`, quality-gate with `/opsx:spec`, merge the contract with `/opsx:spec-pr` (sync delta→canonical + the human-merged SPEC PR), then implement unit-by-unit with `/opsx:ship` (`ship-plan` groups the units, `ship-code` runs each Red→Green→one commit, ticking `tasks.md` as you go), which reconciles the delta vs canonical and `/opsx:archive` when the code PR merges. The autonomous `/opsx:ship` pipeline plans → implements → verifies → reconciles → opens the CODE PR; its Test(Red) phase pairs naturally with thin slices — one failing test, minimal code, repeat (see `test-driven-development`). All of this happens inside the `platform/` submodule.
+- **OpenSpec lifecycle.** Start non-trivial work with `/solo:propose`, quality-gate with `/solo:spec`, merge the contract with `/solo:spec-pr` (sync delta→canonical + the human-merged SPEC PR), then implement unit-by-unit with `/solo:implement` (`ship-plan` groups the units, `ship-code` runs each Red→Green→one commit, ticking `tasks.md` as you go), which reconciles the delta vs canonical and `/solo:archive` when the code PR merges. The autonomous `/solo:implement` pipeline plans → implements → verifies → reconciles → opens the CODE PR; its Test(Red) phase pairs naturally with thin slices — one failing test, minimal code, repeat (see `test-driven-development`). All of this happens inside the `platform/` submodule.
 - **Invariants to keep intact across slices:** multi-tenant by default (`tenant_id` on every table/query/cache key/log line; cross-tenant joins are bugs); citations mandatory (`filter` stage carries `refuse_if: no_citations`); `temperature == 0` on `synthesize`/`cite`/`filter`; ACL enforced server-side in `retrieve_kb` with caller identity inherited; versions append-only (`BotVersion`/`KBVersion` — new child with a parent pointer); compression invariant (only `memo_schema_ref`-shaped objects cross stage boundaries); MCP as the internal tool boundary (`kb.*`, embedded transport); no LangChain/LangGraph/Haystack/LlamaIndex; OpenAPI is the API contract (portal types generated); new bot/capability = new `BotVersion`/`BotPolicy` row + prompt file; new engine capability = a lobe/path registry row, never an interpreter branch.
 - **Test-deliverable file patterns per slice:** `tests/test_<feature>.py` (pytest) for Python, `<feature>_test.go` (table-driven) for Go, `apps/portal/src/**/<feature>.test.ts(x)` (vitest) for TypeScript — in the touched package's language.
 - **DB-dependent pytest** needs `DATABASE_URL`/`TEST_DATABASE_URL` pointing at a pgvector instance (local `docker compose -f docker-compose.dev.yml`; CI `pgvector/pgvector:pg16`). Absent a DB those tests skip (recorded, not failed) — bring up pgvector for DB-dependent slices.

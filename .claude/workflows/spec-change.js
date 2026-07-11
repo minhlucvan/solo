@@ -4,7 +4,7 @@ export const meta = {
     'Author and quality-assure an OpenSpec change spec: draft (if missing) → cross-validate → revise → report. With --worktree, works from a persistent spec worktree (../<project>-spec-<change>/) so the main checkout stays on the base branch.',
   phases: [
     { title: 'Worktree', detail: 'detect or create persistent spec worktree (only with --worktree)' },
-    { title: 'Preflight', detail: 'node .claude/workflows/lib/openspec.js status + validate; load or scaffold the change' },
+    { title: 'Preflight', detail: 'node .claude/workflows/lib/solo-spec.js status + validate; load or scaffold the change' },
     { title: 'Hooks', detail: 'fire before-spec lifecycle + agent hook (best-effort)' },
     { title: 'Cross-validate', detail: 'one read-only critic per axis, in parallel' },
     { title: 'Revise', detail: 'fix Blocker/Required findings, re-validate (skipped on dryRun)' },
@@ -60,7 +60,7 @@ async function runAgentHook(event, contextLines) {
 
 // ---------------------------------------------------------------- the review axes
 const BASE_AXES = [
-  { key: 'structure', title: 'Structure & validity', brief: 'node .claude/workflows/lib/openspec.js validate --strict passes; Purpose + Requirements; SHALL/MUST in the body line; >=1 Scenario each; delta uses ADDED/MODIFIED/REMOVED/RENAMED with the FULL requirement on MODIFY; MODIFIED/REMOVED names exist in the baseline spec. Structural failures are Blockers.' },
+  { key: 'structure', title: 'Structure & validity', brief: 'node .claude/workflows/lib/solo-spec.js validate --strict passes; Purpose + Requirements; SHALL/MUST in the body line; >=1 Scenario each; delta uses ADDED/MODIFIED/REMOVED/RENAMED with the FULL requirement on MODIFY; MODIFIED/REMOVED names exist in the baseline spec. Structural failures are Blockers.' },
   { key: 'clarity', title: 'Clarity & KISS', brief: 'one requirement = one behavior; no "and...and..." packing across distinct concerns; plain-language bodies; specific requirement names.' },
   { key: 'testability', title: 'Testability', brief: 'every scenario decidable with concrete literals and a definite WHEN/THEN; NO soft MAY / "to the extent of" in an intended-behavior THEN; edge/negative scenarios where they matter.' },
   { key: 'minimality', title: 'Minimality & YAGNI', brief: 'normative requirements describe only in-scope/built behavior; future options belong in design.md, not requirements; spec behavior, not process; no requirement that changes no test.' },
@@ -138,7 +138,7 @@ if (worktree) {
     [
       `Set up the spec worktree for change "${change}" on branch "spec/${change}" based on "${base}". Use Bash.`,
       `Steps to detect or create:`,
-      `1. Check if worktree exists: test -d "${worktreeDir}" && test -f "${worktreeDir}/.claude/workflows/lib/openspec.js".`,
+      `1. Check if worktree exists: test -d "${worktreeDir}" && test -f "${worktreeDir}/.claude/workflows/lib/solo-spec.js".`,
       `   - If YES: cd "${worktreeDir}" && git branch --show-current (must be "spec/${change}") && git pull origin "spec/${change}" --ff-only 2>/dev/null || true. Return { ok:true, worktreePath:"${worktreeDir}" }.`,
       `   - If NO: create it:`,
       `     a. git worktree add -b "spec/${change}" "${worktreeDir}" "${base}" 2>&1`,
@@ -162,12 +162,12 @@ let pre = await agent(
   [
     cwdPrefix ? `IMPORTANT: ${cwdPrefix}` : '',
     `Preflight for OpenSpec change "${change}". Use Bash. Read-only except the scaffold step below.`,
-    `1. Check if openspec/changes/${change}/ exists. Run: node .claude/workflows/lib/openspec.js status --change "${change}" --json (it errors if absent).`,
-    `2. If it EXISTS: parse changeRoot, proposal/design/tasks artifact paths; read proposal.md for a one-line title; run node .claude/workflows/lib/openspec.js validate "${change}" --strict and report validatePass.`,
+    `1. Check if openspec/changes/${change}/ exists. Run: node .claude/workflows/lib/solo-spec.js status --change "${change}" --json (it errors if absent).`,
+    `2. If it EXISTS: parse changeRoot, proposal/design/tasks artifact paths; read proposal.md for a one-line title; run node .claude/workflows/lib/solo-spec.js validate "${change}" --strict and report validatePass.`,
     `3. IMPORTANT — detect delta specs by scanning the filesystem: find openspec/changes/${change}/specs/ -name 'spec.md' 2>/dev/null | sort. Capture these paths as specPaths. Set ready=true ONLY when proposal + tasks exist AND at least one delta spec.md is found under specs/. If no delta specs found, set ready=false, reason="no delta specs under specs/<capability>/ — draft them first".`,
     !dryRun ? `4. LIFECYCLE (best-effort): once change EXISTS, run \`node .claude/workflows/lib/lifecycle.js before-spec --change "${change}"\` (no-op when unlinked).` : '',
     !dryRun && slug
-      ? `5. If it does NOT exist: scaffold it now via "node .claude/workflows/lib/openspec.js new change "${change}"" and draft artifacts following ${SKILL('openspec-propose')} and ${SKILL('spec-driven-development')}.`
+      ? `5. If it does NOT exist: scaffold it now via "node .claude/workflows/lib/solo-spec.js new change "${change}"" and draft artifacts following ${SKILL('openspec-propose')} and ${SKILL('spec-driven-development')}.`
       : `5. If it does NOT exist: set exists=false, ready=false, reason="change not found"${dryRun ? ' (dryRun)' : ' (no slug given to draft)'} and STOP.`,
     `Return the structured result. The "specPaths" field must be populated from the filesystem scan (step 3), NOT from openspec status.`,
   ].filter(Boolean).join('\n'),
@@ -207,7 +207,7 @@ const reviews = (await parallel(
         `Apply ${reviewSkill}. READ-ONLY — do NOT edit any file.`,
         CONTEXT,
         `Axis focus: ${ax.brief}`,
-        ax.key === 'structure' ? `Run: node .claude/workflows/lib/openspec.js validate "${change}" --strict --no-interactive — a failure is a Blocker; quote the error.` : '',
+        ax.key === 'structure' ? `Run: node .claude/workflows/lib/solo-spec.js validate "${change}" --strict --no-interactive — a failure is a Blocker; quote the error.` : '',
         ax.key === 'consistency' || ax.key === 'completeness' || ax.key === 'ux-consistency' ? `You MAY read the baseline openspec/specs/<capability>/spec.md, openspec/patterns/ux-patterns.md, DESIGN.md, and CLAUDE.md to cross-check.` : '',
         `Return findings strictly scoped to THIS axis. If clean, return an empty findings array with a one-line summary.`,
       ].filter(Boolean).join('\n'),
@@ -241,7 +241,7 @@ if (dryRun) {
         CONTEXT,
         `Findings to fix:`,
         ...open.map((f, i) => `${i + 1}. [${f.severity}] (${f.axis}) ${f.location} — ${f.problem} → ${f.suggestion}`),
-        `Make minimal edits that resolve each finding. Keep deltas in ADDED/MODIFIED/REMOVED/RENAMED form. Then run: node .claude/workflows/lib/openspec.js validate "${change}" --strict --no-interactive.`,
+        `Make minimal edits that resolve each finding. Keep deltas in ADDED/MODIFIED/REMOVED/RENAMED form. Then run: node .claude/workflows/lib/solo-spec.js validate "${change}" --strict --no-interactive.`,
         `Return applied (count fixed), validatePass, remaining (any you could NOT resolve, with the original axis preserved).`,
       ].join('\n'),
       { schema: REVISE, label: `revise:${revisions}`, phase: 'Revise', agentType: 'general-purpose' },
@@ -270,7 +270,7 @@ const rep = await agent(
 )
 
 const nextStep = verdict === 'approve'
-  ? `Spec "${change}" is clean.${worktreePath ? ` (worktree: ${worktreePath})` : ''} Run /opsx:spec-pr${worktree ? ' --worktree' : ''} ${change} to open the spec PR.`
+  ? `Spec "${change}" is clean.${worktreePath ? ` (worktree: ${worktreePath})` : ''} Run /solo:spec-pr${worktree ? ' --worktree' : ''} ${change} to open the spec PR.`
   : `Spec "${change}" still has ${openCount} Blocker/Required${dryRun ? ' (dryRun)' : ` after ${revisions} revision(s)`}. See ${rep ? rep.path : 'review/REVIEW.md'}.`
 
 return {

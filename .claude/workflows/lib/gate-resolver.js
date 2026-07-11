@@ -4,7 +4,7 @@
  * gate-resolver — map a change's touched files to the per-toolchain quality gates
  * that must run in the OpenSpec Verify step.
  *
- * mzspec layers a gated delivery pipeline on top of OpenSpec. A project can be a
+ * solo layers a gated delivery pipeline on top of OpenSpec. A project can be a
  * polyglot monorepo (e.g. a Python uv workspace + standalone Go modules + a pnpm
  * web app), so Verify cannot run one fixed toolchain. This module resolves
  * `git diff --name-only` output into the exact, deduped set of gate commands.
@@ -12,7 +12,7 @@
  * Resolution chain (no centralized config required) — see docs/hooks.md:
  *   1. openspec/hooks/resolve-gates (executable)  → run it; its stdout JSON IS the
  *      plan. The universal, fully-customizable override for ANY framework/language.
- *   2. mzspec.config.json present                 → config-driven (back-compat).
+ *   2. solo.config.json present                 → config-driven (back-compat).
  *   3. otherwise                                  → zero-config auto-discovery
  *      (lib/discover.js synthesizes the inventory from the repo's own manifests).
  *
@@ -36,7 +36,7 @@ const { loadConfig, findConfigPath } = require('./load-config.js');
 const { discover } = require('./discover.js');
 const { runHook } = require('./run-hook.js');
 
-// Config source: an explicit mzspec.config.json wins (back-compat); otherwise the
+// Config source: an explicit solo.config.json wins (back-compat); otherwise the
 // repo is described entirely by its own manifests via discovery (zero config).
 function getConfig(startDir) {
   return findConfigPath(startDir) ? loadConfig(startDir) : discover(startDir);
@@ -140,7 +140,7 @@ function resolve(files, config = getConfig()) {
     }
   }
 
-  // Always-gates (e.g. openspec validate), plus the migration gate when relevant.
+  // Always-gates (e.g. solo-spec validate), plus the migration gate when relevant.
   const always = (config.always || []).map((g) => ({ name: g.name, cmd: g.cmd }));
   if (flags.touchesMigrations && migration.gate) {
     always.push({ name: migration.gate.name, cmd: migration.gate.cmd });

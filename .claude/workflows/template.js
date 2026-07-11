@@ -46,8 +46,8 @@ if (action === 'list') {
   return {
     stage: 'list', ok: true, action, catalog: r.catalog || [],
     nextStep: (r.catalog || []).length
-      ? 'Templates listed. During /opsx:spec planning, apply one only if it matches the change.'
-      : 'No templates yet — that is fine. Author one with /opsx:template-create when a flow recurs.',
+      ? 'Templates listed. During /solo:spec planning, apply one only if it matches the change.'
+      : 'No templates yet — that is fine. Author one with /solo:template-create when a flow recurs.',
   }
 }
 

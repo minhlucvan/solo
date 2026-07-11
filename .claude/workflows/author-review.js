@@ -1,7 +1,7 @@
 export const meta = {
   name: 'author-review',
   description:
-    'Multi-mode code review for team leads. Two modes: (1) REVIEW mode — given an OpenSpec change slug or a PR URL, fetch the PR diff, run parallel review agents across selected dimensions (correctness, security, quality, spec), post findings as inline PR review comments on GitHub. (2) COMMENT mode — just post a custom message from the leader as a PR review comment, skip AI entirely. In both modes the reviewee picks up the comments via /opsx:address-review. Honors dryRun (collect + report; no posting).',
+    'Multi-mode code review for team leads. Two modes: (1) REVIEW mode — given an OpenSpec change slug or a PR URL, fetch the PR diff, run parallel review agents across selected dimensions (correctness, security, quality, spec), post findings as inline PR review comments on GitHub. (2) COMMENT mode — just post a custom message from the leader as a PR review comment, skip AI entirely. In both modes the reviewee picks up the comments via /solo:address-review. Honors dryRun (collect + report; no posting).',
   phases: [
     { title: 'Preflight', detail: 'find the PR via change slug or URL; fetch diff + files + context' },
     { title: 'Review',    detail: '[review mode] parallel agents across selected dimensions' },
@@ -136,7 +136,7 @@ if (isCommentMode) {
     comment,
     nextStep: cmtResult && cmtResult.posted
       ? `Posted leader's comment on PR #${pre.prNumber} (review ID: ${cmtResult.reviewId || '?'}).\n`
-        + `**Reviewee**: Run /opsx:address-review ${change || '<change>'} to pick up the comment and respond.`
+        + `**Reviewee**: Run /solo:address-review ${change || '<change>'} to pick up the comment and respond.`
       : `Failed to post comment: ${(cmtResult && cmtResult.error) || 'unknown'}. Post manually on ${pre.prUrl}.`,
   }
 }
@@ -296,7 +296,7 @@ if (allFindings.length === 0) {
     stage: 'done', ok: true, prUrl: pre.prUrl, prNumber: pre.prNumber,
     mode: 'review', findings: 0, dimensions: activeDimensions,
     cleanReview: !!(result && result.posted),
-    nextStep: `No issues found. PR #${pre.prNumber} passed author-review. Ready for merge — or the reviewee can run /opsx:address-review ${change || ''} for any remaining comments.`,
+    nextStep: `No issues found. PR #${pre.prNumber} passed author-review. Ready for merge — or the reviewee can run /solo:address-review ${change || ''} for any remaining comments.`,
   }
 }
 
@@ -359,7 +359,7 @@ const result = {
   nextStep: post && post.posted
     ? `Posted ${(post.commentsPosted || allFindings.length)} inline comment(s) on PR #${pre.prNumber} (review ID: ${post.reviewId || '?'}).\n`
       + `**Lead**: Check the PR at ${pre.prUrl}, add any manual comments, then tell the reviewee.\n`
-      + `**Reviewee**: Run /opsx:address-review ${change || '<change>'} to pick up the comments and fix them.`
+      + `**Reviewee**: Run /solo:address-review ${change || '<change>'} to pick up the comments and fix them.`
     : `Review complete but posting failed${post ? ': ' + (post.error || 'unknown') : ''}. Findings summary:\n${summary}\n\nPost manually or retry.`,
 }
 if (post && !post.posted) {

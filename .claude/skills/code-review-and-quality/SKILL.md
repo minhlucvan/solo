@@ -1,6 +1,6 @@
 ---
 name: code-review-and-quality
-description: Conducts multi-axis code review (MeKnow-adapted, polyglot). Use before merging any change. Use when reviewing code written by yourself, another agent, or a human across Python/Go/TypeScript. Use when you need to assess code quality across correctness, readability, architecture, security, and performance before it enters main. Complements the built-in `/code-review` and `/security-review` slash commands and the `/opsx:address-review` PR-comment loop.
+description: Conducts multi-axis code review (MeKnow-adapted, polyglot). Use before merging any change. Use when reviewing code written by yourself, another agent, or a human across Python/Go/TypeScript. Use when you need to assess code quality across correctness, readability, architecture, security, and performance before it enters main. Complements the built-in `/code-review` and `/security-review` slash commands and the `/solo:address-review` PR-comment loop.
 tags: []
 ---
 
@@ -13,7 +13,7 @@ Multi-dimensional code review with quality gates. Every change gets reviewed bef
 This skill is the methodology behind, and complements, the repo's automation:
 - the built-in **`/code-review`** slash command (diff-focused correctness + cleanup pass),
 - the built-in **`/security-review`** slash command (security-focused pass — see the `security-and-hardening` sibling skill for the controls),
-- the **`/opsx:address-review`** loop, which applies PR-comment feedback against an OpenSpec change.
+- the **`/solo:address-review`** loop, which applies PR-comment feedback against an OpenSpec change.
 
 Use those for the mechanics; use this skill for the standard you hold the change to.
 
@@ -21,8 +21,8 @@ Use those for the mechanics; use this skill for the standard you hold the change
 
 ## When to Use
 
-- Before merging any PR or change (including before `/opsx:ship` opens a PR)
-- After completing a feature implementation via `/opsx:ship-code`
+- Before merging any PR or change (including before `/solo:implement` opens a PR)
+- After completing a feature implementation via `/solo:implement`
 - When another agent or model produced code you need to evaluate
 - When refactoring existing packages
 - After any bug fix (review both the fix and the regression test — see `debugging-and-error-recovery`)
@@ -194,7 +194,7 @@ Check the author's verification story:
 - Did the resolver-selected gates pass for the touched packages
   (uv ruff/format/pyright/pytest, go build/vet/test -race, pnpm typecheck/lint/test)?
 - Did bash benchmarks/ci-free-gates.sh run for py/bench changes?
-- Did openspec validate "<change>" --strict pass?
+- Did solo-spec validate "<change>" --strict pass?
 - Did the DB-dependent pytest actually run against pgvector, or skip?
 - For behavioral guarantees, did the LLM-tier judge gates meet the thresholds
   (faithfulness >= 0.85, citation accuracy >= 0.95, p95 latency <= 12s,
@@ -206,13 +206,13 @@ Check the author's verification story:
 Use different agents for different review perspectives:
 
 ```
-Agent A writes the code (e.g. via /opsx:ship-code)
+Agent A writes the code (e.g. via /solo:implement)
     │
     ▼
 Agent B reviews for correctness and architecture (this skill / /code-review)
     │
     ▼
-Agent A addresses the feedback (/opsx:address-review)
+Agent A addresses the feedback (/solo:address-review)
     │
     ▼
 Human makes the final call
@@ -333,7 +333,7 @@ Part of code review is dependency review.
 - [ ] Pagination on list endpoints
 
 ### Verification
-- [ ] Resolver-selected gates pass (uv/go/pnpm as applicable + ci-free-gates.sh + openspec validate --strict)
+- [ ] Resolver-selected gates pass (uv/go/pnpm as applicable + ci-free-gates.sh + solo-spec validate --strict)
 - [ ] DB-dependent pytest actually ran against pgvector (DATABASE_URL set), not skipped
 - [ ] Behavioral guarantees meet thresholds (faithfulness >= 0.85, citation >= 0.95, p95 <= 12s, tenant isolation, ACL escape)
 
@@ -367,15 +367,15 @@ Part of code review is dependency review.
 
 ## MeKnow notes
 
-- This skill complements the built-in **`/code-review`** and **`/security-review`** slash commands and the **`/opsx:address-review`** PR-comment loop. Run those for the mechanics; hold the change to this five-axis standard.
-- **Lifecycle:** non-trivial work flows through OpenSpec — `/opsx:propose` → `/opsx:spec` → `/opsx:spec-pr` → `/opsx:ship` (ship-plan → ship-code, with review this skill backs + reconcile) → `/opsx:address-review` → `/opsx:archive`, all inside the `platform/` submodule. The autonomous `/opsx:ship` pipeline gates on the resolver-selected gates, so a review that lets a lint-failing, type-failing, or test-skipping change through will stall it.
+- This skill complements the built-in **`/code-review`** and **`/security-review`** slash commands and the **`/solo:address-review`** PR-comment loop. Run those for the mechanics; hold the change to this five-axis standard.
+- **Lifecycle:** non-trivial work flows through OpenSpec — `/solo:propose` → `/solo:spec` → `/solo:spec-pr` → `/solo:implement` (ship-plan → ship-code, with review this skill backs + reconcile) → `/solo:address-review` → `/solo:archive`, all inside the `platform/` submodule. The autonomous `/solo:implement` pipeline gates on the resolver-selected gates, so a review that lets a lint-failing, type-failing, or test-skipping change through will stall it.
 - **Invariants to verify every time** (from `openspec/project.md`): multi-tenant by default (`tenant_id` on every table/query/cache key/log line; cross-tenant joins are bugs; cache keys include an ACL-cohort hash); citations mandatory (`filter` stage carries `refuse_if: no_citations`); `temperature == 0` on `synthesize`/`cite`/`filter`; ACL enforced server-side in `retrieve_kb` with caller identity inherited (never trusted from the model); versions append-only (`BotVersion`/`KBVersion`/golden sets/traces — new child with a parent pointer); the compression invariant (only `memo_schema_ref`-shaped objects cross stage boundaries); MCP as the internal tool boundary (`kb.*`, embedded transport, ACP/A2A out of the retrieval loop); no LangChain/LangGraph/Haystack/LlamaIndex; OpenAPI is the API contract (portal types generated); new bot/capability = `BotVersion`/`BotPolicy` row + prompt file; new engine capability = a lobe/path registry row.
 - **Build/test gates (polyglot, resolver-selected):**
   - Python (uv member dir `D`): `uv --directory D run ruff check .`, `ruff format --check .`, `pyright`, `python -m pytest -q` (coverage `pytest -q --cov --cov-report=term-missing`).
   - Go (module dir `M`, pinned go 1.24): `go build ./...`, `go vet ./...`, `go test -race ./...` (coverage `go test -race -coverprofile=cover.out ./... && go tool cover -func=cover.out | tail -1`).
   - TypeScript (`apps/portal`): `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:e2e` (gated tier).
   - Bench: `bash benchmarks/ci-free-gates.sh` (deterministic ~2min ladder, on every py/bench change).
-  - Always: `openspec validate "<change>" --strict`.
+  - Always: `solo-spec validate "<change>" --strict`.
   - **Benchmark thresholds (the product's real contract):** faithfulness >= 0.85, citation accuracy >= 0.95, p95 latency <= 12s, plus cross-tenant isolation and ACL-escape gates — see `benchmarks/gates/` and `tests/fixtures/golden_set.json`.
 - **DB-dependent pytest** needs `DATABASE_URL`/`TEST_DATABASE_URL` pointing at a pgvector instance (local `docker compose -f docker-compose.dev.yml`; CI `pgvector/pgvector:pg16`). Absent a DB those tests skip (recorded, not failed). Use the `security-and-hardening` and `debugging-and-error-recovery` sibling skills for the security and root-cause depth this review references.
 

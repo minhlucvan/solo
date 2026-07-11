@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * run-hook — the shared executable-hook contract for mzspec.
+ * run-hook — the shared executable-hook contract for solo.
  *
- * A hook is an executable file at `<repoRoot>/openspec/hooks/<name>`. mzspec
+ * A hook is an executable file at `<repoRoot>/openspec/hooks/<name>`. solo
  * discovers it, pipes a context payload to its stdin, and reads JSON from its
  * stdout. Any language works (the file just needs a shebang + the executable bit).
  *

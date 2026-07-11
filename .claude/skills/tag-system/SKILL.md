@@ -62,14 +62,14 @@ In `tasks.md`, annotate each task with its tags:
 ## Task [4]: Setup CI pipeline  (tags: infra)
 ```
 
-If a task has no explicit tags, the system infers them from the file paths in its "Files likely touched" section, using project-specific tag→path mappings from `mzspec.config.json`.
+If a task has no explicit tags, the system infers them from the file paths in its "Files likely touched" section, using project-specific tag→path mappings from `solo.config.json`.
 
 ### Tagging Guidelines
 
 - **Be specific** — a task that touches both UI and backend should list both: `(tags: ui, backend)`
 - **Don't over-tag** — `(tags: ui, frontend)` is redundant since `ui` implies frontend. Pick the most descriptive.
 - **Default for unspecified** — if unsure, omit tags. The unit will still get universal skills.
-- **Per-project tags** — projects can define custom tags in `mzspec.config.json` → `tags.categories`
+- **Per-project tags** — projects can define custom tags in `solo.config.json` → `tags.categories`
 
 ## How Skills Declare Tags
 
@@ -140,7 +140,7 @@ If a unit covers tasks ["1", "3"], where task 1 has tags `[ui, auth]` and task 3
 
 ## Custom Project Tags
 
-Projects can extend the tag taxonomy in `mzspec.config.json`:
+Projects can extend the tag taxonomy in `solo.config.json`:
 
 ```json
 {

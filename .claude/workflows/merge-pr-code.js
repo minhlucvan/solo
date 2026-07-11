@@ -162,7 +162,7 @@ if (!change || skipArchive) {
       `Branch: "${codeBranch}"`,
       `1. git switch "${codeBranch}" 2>/dev/null || git switch -c "${codeBranch}" origin/"${codeBranch}"`,
       `2. git pull origin "${codeBranch}" --ff-only 2>/dev/null || true`,
-      `3. Archive: node .claude/workflows/lib/openspec.js archive "${change}" -y 2>/dev/null || { TODAY=$(date +%Y-%m-%d); mkdir -p openspec/changes/archive; mv openspec/changes/"${change}" "openspec/changes/archive/$\{TODAY}-${change}"; }`,
+      `3. Archive: node .claude/workflows/lib/solo-spec.js archive "${change}" -y 2>/dev/null || { TODAY=$(date +%Y-%m-%d); mkdir -p openspec/changes/archive; mv openspec/changes/"${change}" "openspec/changes/archive/$\{TODAY}-${change}"; }`,
       `4. git add openspec/changes/archive/ && git commit -m "chore(${change}): archive completed change"`,
       `5. git push origin "${codeBranch}"`,
       `Return { archived: true, commitSha } on success.`,
@@ -262,7 +262,7 @@ const notes = []
 if (archived) notes.push(`- 📦 Change archived: chore(${change}): archive (${archiveSha.slice(0, 7)})`)
 if (change) {
   if (lc.commented) notes.push(`- 🪝 Lifecycle fired — ticket commented + board → Done + closed${lc.projectUpdated ? ' + board updated' : ''}.`)
-  else if (lc.skipped === 'no-link') notes.push(`- 🪝 No linked issue (no github.json) — link via /opsx:propose-gh.`)
+  else if (lc.skipped === 'no-link') notes.push(`- 🪝 No linked issue (no github.json) — link via /solo:propose-gh.`)
   else if (lc.skipped) notes.push(`- 🪝 Lifecycle skipped (${lc.skipped}).`)
 }
 if (hooks.errors && hooks.errors.length) notes.push(`- ⚠️ Hook errors (non-fatal): ${hooks.errors.join('; ')}`)

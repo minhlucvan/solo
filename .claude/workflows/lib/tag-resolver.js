@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 
-// Core tag taxonomy. Projects can extend this via mzspec.config.json → tags.
+// Core tag taxonomy. Projects can extend this via solo.config.json → tags.
 const CORE_TAGS = [
   'ui',        // User interface components, screens, forms
   'frontend',  // Frontend code (JS/TS/CSS)

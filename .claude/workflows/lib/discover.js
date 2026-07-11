@@ -2,7 +2,7 @@
 'use strict';
 /*
  * discover — synthesize a project's toolchain/gate inventory from its own
- * language manifests, so no `mzspec.config.json` is needed.
+ * language manifests, so no `solo.config.json` is needed.
  *
  * This is the zero-config default behind gate-resolver.js. It returns an object
  * with the SAME shape the resolver already consumes from a config file:
@@ -239,7 +239,7 @@ function discover(startDir) {
     toolchains,
     bench,
     metaPrefixes: ['openspec/', 'docs/', '.claude/', '.github/'],
-    always: [{ name: 'openspec-validate', cmd: 'node .claude/workflows/lib/openspec.js validate "<change>" --strict' }],
+    always: [{ name: 'solo-spec-validate', cmd: 'node .claude/workflows/lib/solo-spec.js validate "<change>" --strict' }],
     migration,
     customGates: [],
     taskSources: discoverTaskSources(root),

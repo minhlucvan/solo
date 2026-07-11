@@ -30,8 +30,8 @@ main ──●──●──●──●──●──●──●──●─
 
 This maps onto the OpenSpec change lifecycle, which is **spec-first and two-PR**: one change →
 **a `spec/<change>` branch + spec PR** (proposal + delta specs + synced canonical specs; opened by
-`/opsx:spec-pr`, merged by a human *before any code*) → then **a `feat/<change>` branch + code PR**
-(implementation; opened by `/opsx:ship`, merged by a human). Both PRs live **inside the `platform/`
+`/solo:spec-pr`, merged by a human *before any code*) → then **a `feat/<change>` branch + code PR**
+(implementation; opened by `/solo:implement`, merged by a human). Both PRs live **inside the `platform/`
 submodule**. **Never commit on `main`** — branch first; the agent never merges to `main` (a human
 merges both PRs). The superproject gitlink bump (`cd <superproject> && git add platform && git commit`)
 is a separate manual step.
@@ -52,7 +52,7 @@ Not this:
   Implement everything → Hope it works → Giant commit
 ```
 
-Commits are save points. If the next change breaks something, you can revert to the last known-good state instantly. When implementing an OpenSpec change with `/opsx:ship-code`, tick each task in `tasks.md` and commit per work-unit (Red→Green→one commit).
+Commits are save points. If the next change breaks something, you can revert to the last known-good state instantly. When implementing an OpenSpec change with `/solo:implement`, tick each task in `tasks.md` and commit per work-unit (Red→Green→one commit).
 
 ### 2. Atomic Commits
 
@@ -134,7 +134,7 @@ Target ~100 lines per commit/PR. Changes over ~1000 lines should be split.
 ~1000 lines → Split into smaller changes
 ```
 
-A well-scoped OpenSpec change usually lands in this range. If a proposal's `tasks.md` implies a >1000-line diff, consider splitting it into multiple changes during `/opsx:propose`.
+A well-scoped OpenSpec change usually lands in this range. If a proposal's `tasks.md` implies a >1000-line diff, consider splitting it into multiple changes during `/solo:propose`.
 
 ## Branching Strategy
 
@@ -165,11 +165,11 @@ docs/<short-description>     → docs/openspec-workflow
 
 ## The Submodule Gitlink Bump
 
-This is the load-bearing addition for this repo. **All the work above happens inside the `platform/` submodule.** Pointing the `funix-mezon-bot` superproject at a new `platform` commit is a **separate, manual step** — never auto-pushed by `/opsx:ship` or any automation.
+This is the load-bearing addition for this repo. **All the work above happens inside the `platform/` submodule.** Pointing the `funix-mezon-bot` superproject at a new `platform` commit is a **separate, manual step** — never auto-pushed by `/solo:implement` or any automation.
 
 ```
 Inside the submodule (this repo):
-  feat/<change> → PR → review → merge to main → /opsx:archive
+  feat/<change> → PR → review → merge to main → /solo:archive
 
 Then, manually, in the SUPERPROJECT (funix-mezon-bot):
   cd <funix-mezon-bot>
@@ -211,15 +211,15 @@ Benefits:
 - If one experiment fails, delete the worktree — nothing is lost
 - Changes are isolated until explicitly merged
 
-### Automated Worktree Flow (`/opsx:ship --worktree`)
+### Automated Worktree Flow (`/solo:implement --worktree`)
 
-The `--worktree` flag on `/opsx:ship` automates the worktree lifecycle for a single
+The `--worktree` flag on `/solo:implement` automates the worktree lifecycle for a single
 change's implementation. The PR is the final output — **switch to the next ticket**
 after it's created. Post-merge tasks (archive etc.) are a separate workflow.
 
 ```bash
 # Implementation runs in an isolated worktree; main checkout stays on `main`
-/opsx:ship cNNNN-<change> --worktree
+/solo:implement cNNNN-<change> --worktree
 ```
 
 What happens:
@@ -231,25 +231,25 @@ What happens:
 4. **Stops after the chore commit** — no push, no PR. Test locally.
 5. **Worktree is cleaned up** after the agent returns.
 6. Branch `feat/<change>` persists in shared refs.
-7. Run `/opsx:ship-pr <change>` to archive + push + create the PR.
+7. Run `/solo:code-pr <change>` to archive + push + create the PR.
 
 **Parallel workflow example:**
 
 ```bash
 # Touch point 1-2: spec phase for change A
-/opsx:propose "change-a"
-/opsx:spec "change-a"               # human reviews locally → APPROVE
-/opsx:spec-pr "change-a"            # human reviews spec PR remotely → merges
+/solo:propose "change-a"
+/solo:spec "change-a"               # human reviews locally → APPROVE
+/solo:spec-pr "change-a"            # human reviews spec PR remotely → merges
 
 # Touch point 3: ship — AI implements, stops for local test
-/opsx:ship "change-a" --worktree
+/solo:implement "change-a" --worktree
 
 # Test locally, then archive + push + PR
-/opsx:ship-pr "change-a"
+/solo:code-pr "change-a"
 
 # Switch to change B while waiting for PR review
-/opsx:propose "change-b"
-/opsx:spec "change-b"
+/solo:propose "change-b"
+/solo:spec "change-b"
 
 # Touch point 4: human reviews change A's PR → merges (archive lands on main)
 ```
@@ -267,7 +267,7 @@ What happens:
 | Implementation | All ship-code phases (implement → changelog) | Agent |
 | Cleanup | Worktree removed after agent returns | Runtime |
 | Local test | Inspect branch, run tests | **You** (touch point 3) |
-| Archive + PR | `/opsx:ship-pr <change>` → archive + push + gh pr create | Agent |
+| Archive + PR | `/solo:code-pr <change>` → archive + push + gh pr create | Agent |
 | PR review | Remote code review → merge (archive lands on main) | **You** (touch point 4) |
 
 No manual worktree cleanup is needed — the workflow runtime handles it.
@@ -327,7 +327,7 @@ go build ./... && go vet ./... && go test -race ./...
 pnpm typecheck && pnpm lint && pnpm test
 
 # 4. Always validate the change spec
-openspec validate "<change>" --strict
+solo-spec validate "<change>" --strict
 ```
 
 If you want a local guard, a simple `.git/hooks/pre-commit` that runs the touched toolchain's lint + format check (`ruff check`/`ruff format --check`, or `gofmt -l`, or `pnpm lint`) is sufficient.
@@ -367,7 +367,7 @@ git log --grep="tenant" --oneline
 
 ## CHANGELOG Discipline
 
-The repo keeps a root `CHANGELOG.md` in **Keep a Changelog** format — one bullet per shipped change. **`/opsx:ship` generates the entry for you** when shipping an approved change; you rarely hand-edit it. The shape:
+The repo keeps a root `CHANGELOG.md` in **Keep a Changelog** format — one bullet per shipped change. **`/solo:implement` generates the entry for you** when shipping an approved change; you rarely hand-edit it. The shape:
 
 ```markdown
 # Changelog
@@ -382,7 +382,7 @@ The repo keeps a root `CHANGELOG.md` in **Keep a Changelog** format — one bull
 
 ## Opening a PR
 
-This repo uses the `gh` CLI, run **inside the submodule**. `/opsx:ship` runs this for you; to do it by hand:
+This repo uses the `gh` CLI, run **inside the submodule**. `/solo:implement` runs this for you; to do it by hand:
 
 ```bash
 gh pr create --base main --title "feat(rag-core): server-side ACL in retrieve_kb" --body "$(cat <<'EOF'
@@ -398,7 +398,7 @@ EOF
 )"
 ```
 
-`/opsx:ship` **stops at PR opened — it does not auto-merge.** Archiving the change with `/opsx:archive` is a separate, post-merge human step. The superproject gitlink bump is yet another separate manual step (see "The Submodule Gitlink Bump").
+`/solo:implement` **stops at PR opened — it does not auto-merge.** Archiving the change with `/solo:archive` is a separate, post-merge human step. The superproject gitlink bump is yet another separate manual step (see "The Submodule Gitlink Bump").
 
 ## Common Rationalizations
 
@@ -428,16 +428,16 @@ EOF
 
 - One OpenSpec change → a `spec/<change>` branch + SPEC PR (the contract), then a
   `feat/<change>` branch + CODE PR, **inside the `platform/` submodule**. Drive
-  non-trivial work through `/opsx:propose` → `/opsx:spec` → `/opsx:spec-pr` →
-  `/opsx:ship` → `/opsx:address-review` → `/opsx:archive`.
-- **`/opsx:ship`** is the autonomous lane: ship-plan (group into work-units) →
+  non-trivial work through `/solo:propose` → `/solo:spec` → `/solo:spec-pr` →
+  `/solo:implement` → `/solo:address-review` → `/solo:archive`.
+- **`/solo:implement`** is the autonomous lane: ship-plan (group into work-units) →
   ship-code (each unit Red→Green→one commit) → verify (the resolver-selected
-  per-toolchain gates + `openspec validate "<change>" --strict`) → reconcile delta vs
+  per-toolchain gates + `solo-spec validate "<change>" --strict`) → reconcile delta vs
   canonical (drift → stop) → prepend the `CHANGELOG.md` entry → commit (with the
   Co-Authored-By trailer) → push →
   open the PR via `gh`, then **STOPS at the PR** (no auto-merge). `--dry-run` stops
   before push/PR.
-- `/opsx:archive` runs **after** the PR merges, moving the change to
+- `/solo:archive` runs **after** the PR merges, moving the change to
   `openspec/changes/archive/YYYY-MM-DD-<change>/`.
 - **The superproject gitlink bump** (`cd <funix-mezon-bot> && git add platform && git
   commit`) is a separate, manual step that is never automated or auto-pushed.

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// openspec.js — native OpenSpec CLI replacement for mzspec
-// Reimplements the subset of openspec commands that mzspec workflows use.
+// solo-spec.js — the Solo spec-contract CLI (native OpenSpec implementation).
+// Reimplements the subset of OpenSpec commands that Solo workflows use.
 // No external dependencies — pure Node.js.
 //
 // Usage:
-//   node openspec.js init
-//   node openspec.js new change <name>
-//   node openspec.js validate <change> [--strict]
-//   node openspec.js status --change <name> --json
-//   node openspec.js list --json
-//   node openspec.js archive <change> [-y]
+//   node solo-spec.js init
+//   node solo-spec.js new change <name>
+//   node solo-spec.js validate <change> [--strict]
+//   node solo-spec.js status --change <name> --json
+//   node solo-spec.js list --json
+//   node solo-spec.js archive <change> [-y]
 //
 // All commands operate on the openspec/ directory in the current working directory.
 
@@ -233,10 +233,10 @@ function initProject() {
       created.push(`openspec/${dir}/`)
     }
   }
-  const marker = path.join(OPENSPEC_DIR, '.openspec.json')
+  const marker = path.join(OPENSPEC_DIR, '.solo-spec.json')
   if (!fs.existsSync(marker)) {
     writeJSON(marker, { version: 1 })
-    created.push('openspec/.openspec.json')
+    created.push('openspec/.solo-spec.json')
   }
   if (created.length > 0) {
     process.stdout.write(`initialized openspec/ (${created.join(', ')})\n`)
@@ -268,7 +268,7 @@ function instructions(artifact, changeName) {
 
 const args = process.argv.slice(2)
 if (args.length === 0) {
-  console.error('Usage: node openspec.js <command> [options]')
+  console.error('Usage: node solo-spec.js <command> [options]')
   process.exit(1)
 }
 
@@ -288,7 +288,7 @@ switch (cmd) {
       const changeIdx = args[1] ? (args[2] === '--strict' || args[2] === '--no-interactive' ? 1 : 2) : -1
       const changeName = args[1] && !args[1].startsWith('--') ? args[1] : args[2]
       const strict = args.includes('--strict')
-      if (!changeName) die('usage: openspec validate <change> [--strict]')
+      if (!changeName) die('usage: solo-spec validate <change> [--strict]')
       validateChange(changeName, strict)
     }
     break

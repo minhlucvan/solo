@@ -1,6 +1,13 @@
 # Unify CLI to Solo — Migration Plan
 
-> **Status**: Proposed | **Branch**: `claude/unify-cli-to-solo-zpvp0t` | **Last Updated**: 2026-07-11
+> **Status**: ✅ Executed (defaults D1/D2/D3) | **Branch**: `claude/unify-cli-to-solo-zpvp0t` | **Last Updated**: 2026-07-11
+>
+> Executed with the low-risk defaults: config → `solo.config.json` (D1), `openspec/` dir kept (D2),
+> `/opsx:*` → `/solo:*` with `ship-code`→`implement` / `ship-plan`→`plan-change` / `ship-pr`→`code-pr` (D3).
+> `mzspec`=0, `opsx`=0, `openspec.js`=0 across `.claude/`; 17 tests green; `solo-spec.js` runs.
+> Deferred (as planned): renaming the `openspec/` dir, folding config into `solo.yaml`, renaming the
+> internal `openspec-propose`/`openspec-sync-specs` skills, and authoring the change-level `/solo:*`
+> command prompt files.
 >
 > Goal: collapse the three competing brand namespaces (`openspec`, `mzspec`/`mxspec`, `solo`)
 > that currently coexist in this repo into a **single `solo` surface**, matching the vision

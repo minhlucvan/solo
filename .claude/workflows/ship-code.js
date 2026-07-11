@@ -1,12 +1,12 @@
 export const meta = {
   name: 'ship-code',
   description:
-    'Implement an OpenSpec change against an ALREADY-MERGED spec contract (stage 3-5 of the platform workflow; the spec PR from /opsx:spec-pr must be merged first). REMOTE is the default. Base sync (REMOTE paths: git fetch origin <base> → switch to <base> → merge --ff-only origin/<base>, so the change is implemented on top of the latest base; never auto-stashes; --local skips it and ships from feat/<change>) → Preflight (tools+toolchain, validate, clean tree, branch, load .handoff/<change>/plan.json, assert the contract is on base) → for EACH unit Red→Green→one commit → Verify (resolver-selected per-toolchain gates — uv/go/pnpm + ci-free-gates.sh + coverage + node .claude/workflows/lib/openspec.js validate, repair loop) → Review (code-review-and-quality + security-and-hardening audit; advisory on remote, gates the merge on --local) → Evidence → Sync RECONCILE (re-sync delta vs canonical; a non-empty canonical diff = the contract drifted during implementation → STOP and send back to /opsx:spec + /opsx:spec-pr). REMOTE path: CHANGELOG entry → chore commit (evidence+changelog only; specs already on base) → push + open/update the code PR with the agent review findings + a link to the merged spec PR (stops at PR opened, no auto-merge). LOCAL escape hatch (args.local=true) instead bundles the spec sync, merges feat/<change> into <base> locally, re-verifies, archives, optional tag/PR. --worktree runs all implementation phases inside an isolated git worktree (main checkout stays on <base>; pushes and PR creation are deferred for human local verification). --worktree + --local (or --local-worktree) runs implementation in a worktree then does merge/archive/cleanup in the main checkout — best of both worlds when you want local isolation AND automated finishing. Honors dryRun, only:<unit>, retryBlocked, a token budget reserve, mergeStrategy, bump, noPushMain, archive, skipReview, openPr, worktree, localWorktree, and base.',
+    'Implement an OpenSpec change against an ALREADY-MERGED spec contract (stage 3-5 of the platform workflow; the spec PR from /solo:spec-pr must be merged first). REMOTE is the default. Base sync (REMOTE paths: git fetch origin <base> → switch to <base> → merge --ff-only origin/<base>, so the change is implemented on top of the latest base; never auto-stashes; --local skips it and ships from feat/<change>) → Preflight (tools+toolchain, validate, clean tree, branch, load .handoff/<change>/plan.json, assert the contract is on base) → for EACH unit Red→Green→one commit → Verify (resolver-selected per-toolchain gates — uv/go/pnpm + ci-free-gates.sh + coverage + node .claude/workflows/lib/solo-spec.js validate, repair loop) → Review (code-review-and-quality + security-and-hardening audit; advisory on remote, gates the merge on --local) → Evidence → Sync RECONCILE (re-sync delta vs canonical; a non-empty canonical diff = the contract drifted during implementation → STOP and send back to /solo:spec + /solo:spec-pr). REMOTE path: CHANGELOG entry → chore commit (evidence+changelog only; specs already on base) → push + open/update the code PR with the agent review findings + a link to the merged spec PR (stops at PR opened, no auto-merge). LOCAL escape hatch (args.local=true) instead bundles the spec sync, merges feat/<change> into <base> locally, re-verifies, archives, optional tag/PR. --worktree runs all implementation phases inside an isolated git worktree (main checkout stays on <base>; pushes and PR creation are deferred for human local verification). --worktree + --local (or --local-worktree) runs implementation in a worktree then does merge/archive/cleanup in the main checkout — best of both worlds when you want local isolation AND automated finishing. Honors dryRun, only:<unit>, retryBlocked, a token budget reserve, mergeStrategy, bump, noPushMain, archive, skipReview, openPr, worktree, localWorktree, and base.',
   phases: [
     { title: 'Base sync',           detail: 'remote paths: git fetch origin <base> → switch to <base> → merge --ff-only origin/<base> (sync base to origin before preflight; clean tree required, never auto-stash; --local skips — it ships from feat/<change>)' },
     { title: 'Preflight',           detail: 'tools+toolchain, validate, branch, load handoff (--local checks base + branch slug match)' },
-    { title: 'Implement',           detail: 'per unit Red→Green→one commit (task-by-task). --worktree: also verify, review, evidence, sync, changelog, chore commit all in isolated worktree; then /opsx:ship-pr for PR' },
-    { title: 'Verify',              detail: 'resolver-selected per-toolchain gates (uv/go/pnpm) + ci-free-gates.sh + coverage + node .claude/workflows/lib/openspec.js validate, repair loop' },
+    { title: 'Implement',           detail: 'per unit Red→Green→one commit (task-by-task). --worktree: also verify, review, evidence, sync, changelog, chore commit all in isolated worktree; then /solo:code-pr for PR' },
+    { title: 'Verify',              detail: 'resolver-selected per-toolchain gates (uv/go/pnpm) + ci-free-gates.sh + coverage + node .claude/workflows/lib/solo-spec.js validate, repair loop' },
     { title: 'Review',              detail: 'code-review-and-quality + security-and-hardening audit of diff vs base (gates --local; advisory + posted on PR for remote)' },
     { title: 'Evidence',            detail: 'write test results, coverage, gates to evidence/' },
     { title: 'Merge',               detail: '(--local) git switch <base> && git merge --{squash,no-ff,ff-only} feat/<change>' },
@@ -387,12 +387,12 @@ phase('Preflight')
 const pre = await agent(
   [
     `Preflight ship-code for OpenSpec change "${change}" on branch "${branch}"${local ? ' (LOCAL PATH — base="' + base + '", mergeStrategy=' + mergeStrategy + ')' : ''}. Use Bash. Steps:`,
-    `1. TOOLCHAIN + TOOLS (polyglot): test -f .claude/workflows/lib/openspec.js && command -v uv go pnpm node. Resolve which toolchains this change actually needs: \`git diff --name-only ${base}...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin --json\` → its "toolchains" array. Only the tools for those toolchains are required (py→uv, go→go 1.${REQUIRED_GO_MINOR}+, ts→pnpm; openspec.js + node always). For go, run \`go version\`; if < 1.${REQUIRED_GO_MINOR}, look for a newer one via \`which -a go\` / \`ls /opt/homebrew/Cellar/go@*/bin/go\` and export PATH; if a needed tool is missing entirely set toolchainOk=false+ok=false+reason (e.g. "go >= 1.${REQUIRED_GO_MINOR} not found; brew install go") and STOP.`,
+    `1. TOOLCHAIN + TOOLS (polyglot): test -f .claude/workflows/lib/solo-spec.js && command -v uv go pnpm node. Resolve which toolchains this change actually needs: \`git diff --name-only ${base}...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin --json\` → its "toolchains" array. Only the tools for those toolchains are required (py→uv, go→go 1.${REQUIRED_GO_MINOR}+, ts→pnpm; solo-spec.js + node always). For go, run \`go version\`; if < 1.${REQUIRED_GO_MINOR}, look for a newer one via \`which -a go\` / \`ls /opt/homebrew/Cellar/go@*/bin/go\` and export PATH; if a needed tool is missing entirely set toolchainOk=false+ok=false+reason (e.g. "go >= 1.${REQUIRED_GO_MINOR} not found; brew install go") and STOP.`,
     `   - Capture the resolved toolchains + versions; set toolchainOk=true when every NEEDED tool is present.`,
     `   - gh is OPTIONAL — only required when args.local is false (the local path never calls gh).`,
-    `2. Load the handoff: read "${handoffDir}/plan.json". If it does not exist, set ok=false, reason="no handoff — run /opsx:ship-plan ${change} first" and STOP. It contains a "units" array (a FEW test-first work-units). Map EACH unit to one entry in the returned pairs array (one Red→Green→commit per unit), ordered by ascending id: pair=unit.id; title=unit.title; coversTasks=unit.coversTasks; tags=unit.tags||[]; allDone=(unit.status=="done"); file (for both test and code) = "${handoffDir}/tasks/<unit.id>-<unit.slug>.md"; test={id:unit.id, role:"test", status:unit.status, file, deliverables:unit.testDeliverables, verify:unit.verify, skipRed:unit.skipRed}; code={id:unit.id, role:"code", status:unit.status, file, deliverables:unit.codeDeliverables, verify:unit.verify}. (Legacy fallback: if plan.json has the old "tasks" array instead of "units", group tasks into pairs by their "pair" field and set deliverables=[task.deliverable].)`,
-    `3. node .claude/workflows/lib/openspec.js status --change "${change}" --json — capture changeRoot, proposal/tasks paths, delta-spec paths, title. node .claude/workflows/lib/openspec.js list --json — capture isActive (change present in active list) and isArchived (change present in archive list).`,
-    `4. node .claude/workflows/lib/openspec.js validate "${change}" --strict (fallback non-strict) — MUST pass else ok=false+reason+STOP.`,
+    `2. Load the handoff: read "${handoffDir}/plan.json". If it does not exist, set ok=false, reason="no handoff — run /solo:plan-change ${change} first" and STOP. It contains a "units" array (a FEW test-first work-units). Map EACH unit to one entry in the returned pairs array (one Red→Green→commit per unit), ordered by ascending id: pair=unit.id; title=unit.title; coversTasks=unit.coversTasks; tags=unit.tags||[]; allDone=(unit.status=="done"); file (for both test and code) = "${handoffDir}/tasks/<unit.id>-<unit.slug>.md"; test={id:unit.id, role:"test", status:unit.status, file, deliverables:unit.testDeliverables, verify:unit.verify, skipRed:unit.skipRed}; code={id:unit.id, role:"code", status:unit.status, file, deliverables:unit.codeDeliverables, verify:unit.verify}. (Legacy fallback: if plan.json has the old "tasks" array instead of "units", group tasks into pairs by their "pair" field and set deliverables=[task.deliverable].)`,
+    `3. node .claude/workflows/lib/solo-spec.js status --change "${change}" --json — capture changeRoot, proposal/tasks paths, delta-spec paths, title. node .claude/workflows/lib/solo-spec.js list --json — capture isActive (change present in active list) and isArchived (change present in archive list).`,
+    `4. node .claude/workflows/lib/solo-spec.js validate "${change}" --strict (fallback non-strict) — MUST pass else ok=false+reason+STOP.`,
     `5. WORKING-TREE HYGIENE: git status --porcelain. ${handoffDir}/ is gitignored and does not count. Two cases:`,
     `   a. The ONLY tracked changes are under .claude/ (workflow / command / skill dev in flight, unrelated to the change) → treePolicy="dirty-workflow-dev-only", warn but proceed.`,
     `   b. Any other tracked file is dirty → treePolicy="dirty-blocked", ok=false, reason="uncommitted tracked changes outside .claude/; commit or stash first", STOP.`,
@@ -403,7 +403,7 @@ const pre = await agent(
         ? `   - WORKTREE PATH: branch will be created inside the worktree. branchReady=true, branchName="${branch}". Skip branch creation.`
         : `   - Create/checkout branch "${branch}" (git checkout -b "${branch}" from the freshly-synced "${base}", or git checkout "${branch}" if it already exists); confirm not on "${base}"; branchReady=true.`,
     local ? `7. For LOCAL PATH: also check the base branch exists (git rev-parse --verify ${base}); capture its sha as baseSha for the merge phase. If base does not exist, ok=false+reason+STOP.` : ``,
-    `8. SPEC-MERGED GATE: this stage implements AGAINST an already-merged spec contract (the spec PR from /opsx:spec-pr lands canonical specs on ${base} first). For each capability under the change's delta specs, confirm a canonical openspec/specs/<capability>/spec.md exists on this branch. If a delta ADDS a capability whose canonical spec is absent, the spec PR was not merged → ok=false, reason="spec PR not merged — run /opsx:spec-pr ${change}, merge it, then branch ${branch} from an updated ${base}". (A MODIFIED-but-unsynced spec is caught later by the Sync reconcile drift guard.)`,
+    `8. SPEC-MERGED GATE: this stage implements AGAINST an already-merged spec contract (the spec PR from /solo:spec-pr lands canonical specs on ${base} first). For each capability under the change's delta specs, confirm a canonical openspec/specs/<capability>/spec.md exists on this branch. If a delta ADDS a capability whose canonical spec is absent, the spec PR was not merged → ok=false, reason="spec PR not merged — run /solo:spec-pr ${change}, merge it, then branch ${branch} from an updated ${base}". (A MODIFIED-but-unsynced spec is caught later by the Sync reconcile drift guard.)`,
     dryRun ? `` : `9. LIFECYCLE (best-effort — NEVER fail preflight on this): run \`node .claude/workflows/lib/lifecycle.js before-ship --change "${change}" --branch "${branch}"\` to log "implementation starting" on the linked ticket. No-ops when the change isn't linked to a ticket; on any error, log and CONTINUE.`,
     `Return the structured result; do not implement anything here.`,
   ].filter(Boolean).join('\n'),
@@ -431,7 +431,7 @@ if (!dryRun) {
 }
 if (!runnable.length && !local) {
   // Remote path: nothing to implement and no local merge to perform — stop here.
-  return { stage: 'implement', ok: true, change, branch, commits: [], notes: 'all pairs already done — nothing to implement', nextStep: `All handoff pairs are marked done. Re-run with retryBlocked to force, or proceed to /opsx:archive ${change} after merge.` }
+  return { stage: 'implement', ok: true, change, branch, commits: [], notes: 'all pairs already done — nothing to implement', nextStep: `All handoff pairs are marked done. Re-run with retryBlocked to force, or proceed to /solo:archive ${change} after merge.` }
 }
 if (!runnable.length) {
   // LOCAL path: the change is fully implemented (e.g. a resumed change whose
@@ -449,7 +449,7 @@ if (!runnable.length) {
 // Two modes:
 //   1. worktree-only (remote worktree): The agent does NOT push/create a PR.
 //      Stops after implementation so the human can verify locally, then run
-//      /opsx:ship-pr <change> to push + PR. Main checkout stays on base.
+//      /solo:code-pr <change> to push + PR. Main checkout stays on base.
 //   2. worktree + local (--local-worktree): Implementation runs in worktree,
 //      then merge/archive/cleanup runs in the main checkout.
 let worktreeDidImplement = false
@@ -505,7 +505,7 @@ if (worktree) {
       ``,
       `3. FULL VERIFY (resolver-driven):`,
       `   - git diff --name-only ${base}...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin → run EVERY printed gate`,
-      `   - node .claude/workflows/lib/openspec.js validate "${change}" --strict (best-effort)`,
+      `   - node .claude/workflows/lib/solo-spec.js validate "${change}" --strict (best-effort)`,
       `   - If a gate fails, fix and re-run (max ${maxRepairs} repair attempts)`,
       `   - Capture gatesRun array and coverage string`,
       ``,
@@ -539,7 +539,7 @@ if (worktree) {
       `9. RETURN a structured result matching the WORKTREE_RESULT schema.`,
       local
         ? `   (--local mode) The branch feat/${change} with all commits will be merged into "${base}" after this worktree returns. Set pushed=false, prUrl=null.`
-        : `   Set pushed=false and prUrl=null. The branch feat/${change} exists locally with all implementation + chore commits. The user will test locally, then run \`/opsx:ship-pr ${change}\` to push + create the PR.`,
+        : `   Set pushed=false and prUrl=null. The branch feat/${change} exists locally with all implementation + chore commits. The user will test locally, then run \`/solo:code-pr ${change}\` to push + create the PR.`,
     ].join('\n'),
     {
       schema: WORKTREE_RESULT,
@@ -565,7 +565,7 @@ if (worktree) {
 
   if (!local) {
     // REMOTE WORKTREE: return results for human verification (no push/PR)
-    log(`worktree: ${change} done — ${(wtResult.commits || []).length} commit(s) on feat/${change}. Run /opsx:ship-pr ${change} to create the PR.`)
+    log(`worktree: ${change} done — ${(wtResult.commits || []).length} commit(s) on feat/${change}. Run /solo:code-pr ${change} to create the PR.`)
     return {
       stage: 'done', ok: true, mode: 'worktree',
       change, title, branch, dryRun,
@@ -581,7 +581,7 @@ if (worktree) {
       changelogWritten: !!wtResult.changelogWritten,
       choreCommitted: !!wtResult.choreCommitted,
       notes: `Worktree path complete. Branch "${branch}" is ready. Main checkout was never switched away from "${base}".`,
-      nextStep: `Test locally, then run /opsx:ship-pr ${change} to push + create the PR.`,
+      nextStep: `Test locally, then run /solo:code-pr ${change} to push + create the PR.`,
     }
   }
 
@@ -748,7 +748,7 @@ if (!worktreeDidImplement) {
   const evidence = await agent(
     [
       `Write the evidence bundle for change "${change}" into "${pre.changeRoot}/evidence/" (create dir). Use Bash/Write. It moves to the archive with the change and is linked from the PR.`,
-      `- gates.md — a table \`toolchain | unitDir | gate | command | result\` of the gates that ran (${gatesRun.join('; ')}), incl. the free bench ladder and \`node .claude/workflows/lib/openspec.js validate\`, plus the llmGates tier status; the per-unit commits (${commits.map((c) => c.pair + ':' + c.sha).join(', ')}), repair count (${repairs}), and the governing skills (${(await getPromptHooks('on-ship-end', { change }).then(h => h.join(', ')))}).`,
+      `- gates.md — a table \`toolchain | unitDir | gate | command | result\` of the gates that ran (${gatesRun.join('; ')}), incl. the free bench ladder and \`node .claude/workflows/lib/solo-spec.js validate\`, plus the llmGates tier status; the per-unit commits (${commits.map((c) => c.pair + ':' + c.sha).join(', ')}), repair count (${repairs}), and the governing skills (${(await getPromptHooks('on-ship-end', { change }).then(h => h.join(', ')))}).`,
       `- test-results.md — concatenate the per-toolchain test tails: \`uv --directory <member> run python -m pytest -q 2>&1 | tail -40\` per touched Python member, \`(cd <module> && go test -race ./...) 2>&1 | tail -40\` per Go module, \`(cd apps/portal && pnpm test) 2>&1 | tail -40\` if the portal was touched (note DB-dependent pytest skips without TEST_DATABASE_URL; e2e skips without browsers — skips are not failures).`,
       `- coverage.txt — one block per toolchain (py: pytest --cov term-missing summary; go: \`go tool cover -func\` tail; ts: vitest coverage summary), else "coverage not captured".`,
       `Concise + factual. Do NOT commit (a later step commits evidence). Return the dir + file list.`,
@@ -760,9 +760,9 @@ if (!worktreeDidImplement) {
 } // end if (!worktreeDidImplement) — inline evidence done
 
 // ---------------------------------------------------------------- Phase 5: Sync delta specs (RECONCILE + drift guard)
-// The contract was already merged by the spec PR (/opsx:spec-pr). Re-running sync here is
+// The contract was already merged by the spec PR (/solo:spec-pr). Re-running sync here is
 // idempotent in the happy path; a non-empty canonical diff means implementation evolved the
-// delta beyond the merged contract → DRIFT → stop before the code PR and send back to /opsx:spec.
+// delta beyond the merged contract → DRIFT → stop before the code PR and send back to /solo:spec.
 if (!worktreeDidImplement) {
   phase('Sync')
   synced = { synced: false, notes: 'no delta specs', drift: false, driftPaths: [] }
@@ -779,7 +779,7 @@ if (!worktreeDidImplement) {
             `Do NOT commit (the merge phase stages openspec/specs/). Set synced=true if it ran, drift=false, driftPaths=[].`,
           ].join('\n')
         : [
-            // REMOTE/spec-first: the contract was merged by /opsx:spec-pr — this is a RECONCILE.
+            // REMOTE/spec-first: the contract was merged by /solo:spec-pr — this is a RECONCILE.
             `RECONCILE the delta specs for change "${change}" against the already-merged canonical specs. Use Bash + Skill({ skill: "openspec-sync-specs" }).`,
             `1. Confirm openspec/specs/ is clean: git diff --name-only -- openspec/specs/ (expect empty).`,
             `2. Invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}" — merge from ${pre.specPaths.join(', ')}, idempotent.`,
@@ -792,7 +792,7 @@ if (!worktreeDidImplement) {
   }
   if (synced.drift) {
     return { stage: 'sync', ok: false, change, branch, commits, gatesRun, coverage, dryRun,
-      reason: `spec drifted during implementation: ${(synced.driftPaths || []).join(', ')}. The merged contract no longer matches the delta. Author the change to the delta specs, run /opsx:spec ${change} (re-review), then /opsx:spec-pr ${change} (merge the updated contract) before re-shipping. Code commits stand on ${branch}.` }
+      reason: `spec drifted during implementation: ${(synced.driftPaths || []).join(', ')}. The merged contract no longer matches the delta. Author the change to the delta specs, run /solo:spec ${change} (re-review), then /solo:spec-pr ${change} (merge the updated contract) before re-shipping. Code commits stand on ${branch}.` }
   }
   log(local ? `sync: merged delta specs (local bundle)` : `sync: reconcile clean (contract in sync with the merged spec PR)${synced.synced ? '' : ' — no delta specs'}`)
 } // end if (!worktreeDidImplement) — inline sync done
@@ -851,7 +851,7 @@ if (local) {
       `Post-merge re-verify on "${base}" AFTER merging "${branch}" for change "${change}". DETERMINISTIC gate — pass is exit-code-driven. Use Bash, run in order:`,
       `1. git rev-parse --abbrev-ref HEAD — must equal "${base}". Else pass=false, reason="not on ${base}".`,
       `2. Resolve gates from the just-merged delta: \`git diff --name-only HEAD~1 HEAD | node .claude/workflows/lib/gate-resolver.js --stdin\` and RUN every printed per-toolchain gate (uv/go/pnpm + ci-free-gates.sh as applicable). DB-dependent pytest skips without TEST_DATABASE_URL/pgvector (not a failure).`,
-      `3. node .claude/workflows/lib/openspec.js validate "${change}" --strict (fallback non-strict). Capture a short per-toolchain coverage summary.`,
+      `3. node .claude/workflows/lib/solo-spec.js validate "${change}" --strict (fallback non-strict). Capture a short per-toolchain coverage summary.`,
       `pass=true only if every gate that ran exited 0 and all tests are green. List every command run in gatesRun. On failure, pass=false + first failing gate's trimmed output in failureLog. Do not edit files.`,
     ].join('\n'),
     { schema: VERDICT, label: 'post-merge-verify', phase: 'Post-merge verify', agentType: 'general-purpose' },
@@ -860,7 +860,7 @@ if (local) {
   if (!postMergeVerdict || !postMergeVerdict.pass) {
     return {
       stage: 'post-merge-verify', ok: false,
-      reason: 'post-merge verify failed — the merge is committed locally to ' + base + '; fix and either amend or add a fix commit, then re-run /opsx:ship',
+      reason: 'post-merge verify failed — the merge is committed locally to ' + base + '; fix and either amend or add a fix commit, then re-run /solo:implement',
       change, branch, base,
       mergeSha: mergeResult.mergeSha, baseSha: mergeResult.baseSha,
       commits, repairs, gatesRun, coverage,
@@ -878,13 +878,13 @@ if (local) {
     archived = await agent(
       [
         `Archive OpenSpec change "${change}". ${await getPromptHooks('on-archive', { change }).then(h => h.join(' '))}`,
-        `1. node .claude/workflows/lib/openspec.js list --json — confirm "${change}" is ACTIVE. If not active (already archived?), set archived=false, reason="already archived or not in active list — re-run is a no-op", STOP.`,
+        `1. node .claude/workflows/lib/solo-spec.js list --json — confirm "${change}" is ACTIVE. If not active (already archived?), set archived=false, reason="already archived or not in active list — re-run is a no-op", STOP.`,
         `2. If the directory "${archiveTarget}" already exists, set archived=false, reason="target exists: ${archiveTarget}", STOP.`,
         `3. mkdir -p openspec/changes/archive && mv "openspec/changes/${change}" "${archiveTarget}".`,
         `4. Create or append to openspec/changes/archive/INDEX.md (one row per archived change):`,
         `   | ${DATE} | ${change} | ${mergeResult.mergeSha} | <title from proposal.md> |`,
         `   (Use a markdown table with header row; create the file with the header row if it does not exist.)`,
-        `5. Verify: node .claude/workflows/lib/openspec.js list --json — "${change}" must now NOT be active. node .claude/workflows/lib/openspec.js status --change "${change}" returns "not found" (that is success).`,
+        `5. Verify: node .claude/workflows/lib/solo-spec.js list --json — "${change}" must now NOT be active. node .claude/workflows/lib/solo-spec.js status --change "${change}" returns "not found" (that is success).`,
         `6. Do NOT commit — the Cleanup phase bundles a chore commit.`,
         `Return the structured result.`,
       ].join('\n'),
@@ -1064,7 +1064,7 @@ const fin = await agent(
   [
     `Finalize change "${change}" (title: "${title}") on branch "${branch}". Use Bash (git + gh). ${await getPromptHooks('on-pr', { change }).then(h => h.join(' '))}`,
     `1. CHANGELOG.md: prepend bullet(s) under "## [Unreleased]" (create the file with the Keep a Changelog header if absent), grouped Added/Changed/Removed per the delta sections, each ending " (${change})". Date context: ${DATE}.`,
-    `2. Commit the evidence + changelog as ONE chore commit. The canonical specs are NOT staged here — they were merged on ${base} by the spec PR (/opsx:spec-pr) and the reconcile left them unchanged. Stage ONLY the intended paths (do NOT use git add -A):`,
+    `2. Commit the evidence + changelog as ONE chore commit. The canonical specs are NOT staged here — they were merged on ${base} by the spec PR (/solo:spec-pr) and the reconcile left them unchanged. Stage ONLY the intended paths (do NOT use git add -A):`,
     `   git add "${evidenceDir}" CHANGELOG.md && git commit -m "chore(${change}): evidence, changelog" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"`,
     `   Set choreCommitted, changelogWritten.`,
     dryRun
@@ -1097,5 +1097,5 @@ return {
   notes: fin ? fin.notes : 'finalize agent returned null',
   nextStep: dryRun
     ? `Dry run complete on ${branch}: ${commits.length} per-task commit(s) + chore commit. Inspect git log --stat + ${evidenceDir}, then re-run without dryRun to push + open the PR.`
-    : `PR ${fin && fin.prExisted ? 'updated' : 'opened'}. Run /opsx:address-review for review feedback; after merge, /opsx:archive ${change}.`,
+    : `PR ${fin && fin.prExisted ? 'updated' : 'opened'}. Run /solo:address-review for review feedback; after merge, /solo:archive ${change}.`,
 }

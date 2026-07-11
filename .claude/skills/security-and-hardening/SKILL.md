@@ -18,7 +18,7 @@ phase — it's a constraint on every line that touches a query, a cache key, KB
 content, provider credentials, or the LLM/retrieval path.
 
 Each project encodes its own concrete security controls as **invariants**. In an
-mzspec-installed repo these live in `mzspec.config.json` under the `invariants`
+solo-installed repo these live in `solo.config.json` under the `invariants`
 array — read them first and map any new work onto them rather than inventing
 parallel mechanisms. The table below is the **MeKnow reference set** (the example
 this skill was extracted from); replace it with your project's `invariants` when
@@ -422,14 +422,14 @@ them (see `code-review-and-quality`). Commit lockfiles; install reproducibly in 
   + append-only versions (integrity/tampering). Preserve them; breaking one is an
   Ask-First.
 - **Lifecycle:** security-affecting changes go through OpenSpec
-  (`/opsx:propose` → `/opsx:spec` → `/opsx:spec-pr` → `/opsx:ship` →
-  `/opsx:address-review` → `/opsx:archive`). Run the built-in `/security-review`
-  and `/code-review` commands; the autonomous `/opsx:ship` pipeline gates on the
+  (`/solo:propose` → `/solo:spec` → `/solo:spec-pr` → `/solo:implement` →
+  `/solo:address-review` → `/solo:archive`). Run the built-in `/security-review`
+  and `/code-review` commands; the autonomous `/solo:implement` pipeline gates on the
   resolver toolchain gates and runs a security audit before opening the CODE PR.
 - **Verify with the gate resolver** (per touched package): `uv run ruff` / `pyright`
   / `python -m pytest -q` (Python `uv` workspace), `go build/vet/test -race`
   (go 1.24 modules), `pnpm typecheck/lint/test` (`apps/portal`), and
-  `bash benchmarks/ci-free-gates.sh` — plus `openspec validate "<change>" --strict`
+  `bash benchmarks/ci-free-gates.sh` — plus `solo-spec validate "<change>" --strict`
   always. The cross-cutting security guarantees have dedicated gate scripts:
   `benchmarks/gates/tenant-isolation-test.sh` and `retrieve-kb-acl-test.sh`.
 - See the `code-review-and-quality` and `debugging-and-error-recovery` sibling

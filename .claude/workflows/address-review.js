@@ -70,9 +70,9 @@ const PRE = {
 }
 const pre = await agent(
   [
-    `Preflight /opsx:address-review for OpenSpec change "${change}" (branch "${branch}", base "${base}"). Use Bash (git + gh). Steps:`,
+    `Preflight /solo:address-review for OpenSpec change "${change}" (branch "${branch}", base "${base}"). Use Bash (git + gh). Steps:`,
     `1. TOOLS: command -v gh git node. If gh is missing or not authenticated (gh auth status) → ok=false+reason+STOP.`,
-    `2. Find the open PR for the branch: gh pr view "${branch}" --json number,url,state,reviewDecision. If none OPEN → ok=false, reason="no open PR for ${branch} — run /opsx:ship ${change} first". Capture prNumber, prUrl.`,
+    `2. Find the open PR for the branch: gh pr view "${branch}" --json number,url,state,reviewDecision. If none OPEN → ok=false, reason="no open PR for ${branch} — run /solo:implement ${change} first". Capture prNumber, prUrl.`,
     `3. Switch to the branch: git switch "${branch}"; git pull --ff-only 2>/dev/null || true.`,
     `4. Collect UNRESOLVED review threads + review comments: use \`gh api\` on the repo's pulls/<number>/comments and the GraphQL reviewThreads(isResolved:false) for the PR. For EACH, capture {id, path, line, author, body} and judge actionable=true if it requests a concrete code/spec/test change (false for praise/questions/nits you should leave for the human).`,
     `Set ok=true if a PR was found (even with zero threads). Do NOT edit anything here.`,
@@ -86,7 +86,7 @@ const actionable = (pre.threads || []).filter((t) => t.actionable)
 log(`PR #${pre.prNumber}: ${(pre.threads || []).length} unresolved thread(s), ${actionable.length} actionable`)
 if (!actionable.length) {
   return { stage: 'done', ok: true, change, branch, prUrl: pre.prUrl, addressed: 0,
-    nextStep: `No actionable review comments on PR #${pre.prNumber}. If the human approved, merge the PR; then run /opsx:archive ${change}.` }
+    nextStep: `No actionable review comments on PR #${pre.prNumber}. If the human approved, merge the PR; then run /solo:archive ${change}.` }
 }
 if (dryRun) {
   return { stage: 'dry-run', ok: true, change, branch, prUrl: pre.prUrl,
@@ -114,7 +114,7 @@ const res = await agent(
     `Address the ${actionable.length} actionable review comment(s) on PR #${pre.prNumber} for change "${change}", branch "${branch}". Use Bash + Edit. ${await getPromptHooks('on-address-review', { change }).then(h => h.join(' '))}.`,
     `Comments:`,
     ...actionable.map((t, i) => `  ${i + 1}. [${t.id}] ${t.path}:${t.line || '?'} (${t.author}): ${t.body}`),
-    `For EACH actionable comment: make the MINIMAL code/test/spec change that resolves it on ${branch}. If a comment requests a behavior change that contradicts the merged spec contract, do NOT silently change it — note it in notes and leave that thread for the human (the contract changes via /opsx:spec + /opsx:spec-pr, not here).`,
+    `For EACH actionable comment: make the MINIMAL code/test/spec change that resolves it on ${branch}. If a comment requests a behavior change that contradicts the merged spec contract, do NOT silently change it — note it in notes and leave that thread for the human (the contract changes via /solo:spec + /solo:spec-pr, not here).`,
     `After the edits, RE-VERIFY only the touched packages: git diff --name-only ${base}...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin → run every printed gate; set verifyOk=true only if all pass (DB-dependent pytest skips without TEST_DATABASE_URL = not a failure).`,
     `Make focused commit(s): git add <only the touched paths> && git commit -s -m "fix(${change}): address review — <thread summary>" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>". Capture commit shas. Do NOT push here.`,
     `Return addressed (each comment id + path + one-line action), commits, verifyOk, notes (incl. any threads left for the human).`,
@@ -156,5 +156,5 @@ return {
   replied: fin ? fin.replied : 0,
   resolved: fin ? fin.resolved : 0,
   notes: (res.notes ? res.notes + ' ' : '') + (fin ? fin.notes : ''),
-  nextStep: `Pushed ${res.commits.length} fix commit(s) to PR #${pre.prNumber} and responded to ${fin ? fin.resolved : 0} thread(s). A human re-reviews; on approval, merge the PR, then run /opsx:archive ${change}.`,
+  nextStep: `Pushed ${res.commits.length} fix commit(s) to PR #${pre.prNumber} and responded to ${fin ? fin.resolved : 0} thread(s). A human re-reviews; on approval, merge the PR, then run /solo:archive ${change}.`,
 }

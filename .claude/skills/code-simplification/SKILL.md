@@ -324,15 +324,15 @@ After completing a simplification pass:
 - [ ] No dead code left behind (unused imports/vars — ruff/go vet/eslint confirm)
 - [ ] A teammate or review agent would approve the change as a net improvement
 
-**Note:** A unit lives in exactly one toolchain (py/go/ts); run that toolchain's gates. If a simplification touches a migration or DB-backed path, bring up the dependencies and run the migration/coverage gate — a green unit test on a stubbed store is not proof you preserved DB behavior. `openspec validate "<change>" --strict` always applies.
+**Note:** A unit lives in exactly one toolchain (py/go/ts); run that toolchain's gates. If a simplification touches a migration or DB-backed path, bring up the dependencies and run the migration/coverage gate — a green unit test on a stubbed store is not proof you preserved DB behavior. `solo-spec validate "<change>" --strict` always applies.
 
 ## MeKnow notes
 
 - **OpenSpec lifecycle.** A pure simplification rarely needs a new spec, but if it
-  changes observable behavior it does — route it through `/opsx:propose` →
-  `/opsx:spec` → `/opsx:spec-pr` → `/opsx:ship` → `/opsx:archive`, and never let a
+  changes observable behavior it does — route it through `/solo:propose` →
+  `/solo:spec` → `/solo:spec-pr` → `/solo:implement` → `/solo:archive`, and never let a
   "simplification" silently alter a baselined spec under `openspec/specs/`. Keep
-  refactor commits out of feature/`/opsx:ship` change sets; ship them on their own.
+  refactor commits out of feature/`/solo:implement` change sets; ship them on their own.
   All OpenSpec work happens inside this `platform/` submodule.
 - **Invariant fences (do not simplify away):** `tenant_id` on every table/query/cache
   key/log line (no cross-tenant joins); ACL enforced **server-side** in `retrieve_kb`
@@ -344,7 +344,7 @@ After completing a simplification pass:
   not code (and a new engine capability is a registry row, not an interpreter branch).
 - **Verify with the repo's tooling:** the gate resolver picks per-toolchain gates
   (Python: ruff/pyright/pytest; Go: go vet / test -race; TS: pnpm typecheck/lint/test),
-  plus `bash benchmarks/ci-free-gates.sh` and `openspec validate "<change>" --strict`.
+  plus `bash benchmarks/ci-free-gates.sh` and `solo-spec validate "<change>" --strict`.
   The LLM-tier benchmark gates (faithfulness >= 0.85, citation accuracy >= 0.95, p95
   latency <= 12s, tenant isolation) are the product's real contract. Pair with
   `test-driven-development` (a refactor that needs test edits changed behavior) and
