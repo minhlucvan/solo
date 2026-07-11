@@ -30,6 +30,8 @@ solo-audit = "solo.cli:audit"
 solo-count = "solo.cli:count"
 solo-spec = "solo.cli:spec"
 solo-gate = "solo.cli:gate"
+solo-template = "solo.cli:template"
+solo-tags = "solo.cli:tags"
 
 [dependency-groups]
 dev = [

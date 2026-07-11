@@ -282,3 +282,25 @@ def gate(args: list[str] | None = None) -> None:
     from solo.gate import main
 
     main(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-template  —  Task-planning template manager
+# ---------------------------------------------------------------------------
+
+
+def template(args: list[str] | None = None) -> None:
+    from solo.templates import main
+
+    main(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-tags  —  Deterministic tag-driven skill/hook resolution
+# ---------------------------------------------------------------------------
+
+
+def tags(args: list[str] | None = None) -> None:
+    from solo.tags import main
+
+    main(args)
