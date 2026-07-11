@@ -399,7 +399,7 @@ solo-spec archive <change>                # Move a change to archive/
 ### `solo-gate` — Gate Resolver
 
 Map `git diff --name-only` output to the per-toolchain quality gates.
-Config-optional: `solo.config.json` → zero-config discovery → `resolve-gates` hook.
+Config-optional: `solo.yaml` (pipeline section) → zero-config discovery → `resolve-gates` hook.
 (Formerly `node .claude/workflows/lib/gate-resolver.js`.)
 
 ```bash

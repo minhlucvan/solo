@@ -21,30 +21,33 @@ import re
 import shutil
 import sys
 
+import yaml
+
 TEMPLATE_FILE = "TEMPLATE.md"
 DEFAULT_DIR = "openspec/templates"
 
 
 def resolve_dir(explicit_dir: str | None) -> str:
-    """explicit --dir > config.templatesDir (solo.config.json) > default."""
+    """explicit --dir > solo.yaml pipeline.templatesDir > default."""
     if explicit_dir:
         return os.path.abspath(explicit_dir)
     configured = DEFAULT_DIR
     try:
         dir_ = os.getcwd()
         while True:
-            c = os.path.join(dir_, "solo.config.json")
+            c = os.path.join(dir_, "solo.yaml")
             if os.path.exists(c):
                 with open(c, encoding="utf-8") as fh:
-                    cfg = json.load(fh)
-                if isinstance(cfg, dict) and isinstance(cfg.get("templatesDir"), str):
-                    configured = cfg["templatesDir"]
+                    doc = yaml.safe_load(fh.read())
+                pipeline = doc.get("pipeline") if isinstance(doc, dict) else None
+                if isinstance(pipeline, dict) and isinstance(pipeline.get("templatesDir"), str):
+                    configured = pipeline["templatesDir"]
                 break
             parent = os.path.dirname(dir_)
             if parent == dir_:
                 break
             dir_ = parent
-    except (OSError, json.JSONDecodeError):
+    except (OSError, yaml.YAMLError):
         pass
     return os.path.abspath(configured)
 

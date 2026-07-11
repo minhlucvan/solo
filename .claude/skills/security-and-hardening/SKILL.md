@@ -18,7 +18,7 @@ phase — it's a constraint on every line that touches a query, a cache key, KB
 content, provider credentials, or the LLM/retrieval path.
 
 Each project encodes its own concrete security controls as **invariants**. In an
-solo-installed repo these live in `solo.config.json` under the `invariants`
+solo-installed repo these live in `solo.yaml` (pipeline section) under the `invariants`
 array — read them first and map any new work onto them rather than inventing
 parallel mechanisms. The table below is the **MeKnow reference set** (the example
 this skill was extracted from); replace it with your project's `invariants` when

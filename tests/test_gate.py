@@ -89,6 +89,46 @@ def test_classify_and_resolve(tmp_path: Path) -> None:
     assert [g["name"] for g in ts_unit["gates"]] == ["lint", "test"]
 
 
+def test_pipeline_config_from_solo_yaml(tmp_path: Path) -> None:
+    """A `pipeline:` section in solo.yaml overrides zero-config discovery."""
+    from solo.gate import get_config, load_config
+
+    (tmp_path / "solo.yaml").write_text(
+        "project:\n  name: demo\n"
+        "pipeline:\n"
+        "  templatesDir: custom/templates\n"
+        "  toolchains:\n"
+        "    py:\n"
+        "      dirs: [src]\n"
+        "      gates:\n"
+        "        - {name: test, cmd: 'uv --directory {dir} run pytest'}\n"
+        "  always:\n"
+        "    - {name: validate, cmd: 'solo-spec validate'}\n"
+    )
+    cfg = load_config(str(tmp_path))
+    assert cfg is not None
+    assert cfg["toolchains"]["py"]["dirs"] == ["src"]
+
+    # get_config prefers the pipeline section over discovery
+    got = get_config(str(tmp_path))
+    assert got["toolchains"]["py"]["gates"][0]["name"] == "test"
+
+    # a solo.yaml with no pipeline section falls back to discovery (returns None here)
+    (tmp_path / "solo.yaml").write_text("project:\n  name: demo\n")
+    assert load_config(str(tmp_path)) is None
+
+
+def test_templatesdir_from_solo_yaml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from solo.templates import resolve_dir
+
+    (tmp_path / "solo.yaml").write_text(
+        "pipeline:\n  templatesDir: my/tpl/dir\n"
+    )
+    monkeypatch.chdir(tmp_path)
+    assert resolve_dir(None).endswith("my/tpl/dir")
+    assert resolve_dir("/explicit").endswith("/explicit")  # explicit wins
+
+
 @pytest.mark.skipif(not have_node, reason="node or gate-resolver.js unavailable")
 def test_parity_with_node(tmp_path: Path) -> None:
     _mk_polyglot_repo(tmp_path)

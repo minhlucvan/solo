@@ -8,7 +8,7 @@ Each skill keeps the upstream methodology and structure, generalized for use wit
 the solo OpenSpec ship pipeline (the `/solo:*` spec-first two-PR lifecycle,
 resolver-selected gates, and evidence under `openspec/changes/<name>/evidence/`).
 Project-specific details (toolchains, hard-invariants) are read from the consuming
-repo's `solo.config.json` rather than hardcoded; where a skill shows concrete
+repo's `solo.yaml` (pipeline section) rather than hardcoded; where a skill shows concrete
 examples (e.g. `security-and-hardening`), those are the MeKnow reference set and
 should be swapped for your project's invariants.
 

@@ -23,9 +23,16 @@ import re
 import subprocess
 import sys
 
-# ─── Config file loader (was load-config.js) ────────────────────────────
+import yaml
 
-CONFIG_NAME = "solo.config.json"
+# ─── Config file loader (pipeline section of solo.yaml) ─────────────────
+#
+# The gated-pipeline config (toolchains, gates, bench, always, taskSources,
+# templatesDir, tags) lives under the `pipeline:` key of the project's
+# solo.yaml — the single project config. When solo.yaml has no pipeline
+# section, callers fall back to zero-config discovery.
+
+CONFIG_NAME = "solo.yaml"
 
 
 def find_config_path(start_dir: str | None = None) -> str | None:
@@ -43,48 +50,52 @@ def find_config_path(start_dir: str | None = None) -> str | None:
 def validate_config(config: object, source_path: str | None = None) -> dict:
     where = f" ({source_path})" if source_path else ""
     if not isinstance(config, dict):
-        raise ValueError(f"solo config{where} is not an object")
+        raise ValueError(f"solo.yaml pipeline{where} is not an object")
     toolchains = config.get("toolchains")
     if not isinstance(toolchains, dict):
-        raise ValueError(f'solo config{where} is missing a "toolchains" object')
+        raise ValueError(f'solo.yaml pipeline{where} is missing a "toolchains" object')
     for name, tc in toolchains.items():
         if not isinstance(tc.get("dirs"), list):
-            raise ValueError(f"solo config{where}: toolchains.{name}.dirs must be an array")
+            raise ValueError(f"solo.yaml pipeline{where}: toolchains.{name}.dirs must be a list")
         if not isinstance(tc.get("gates"), list):
-            raise ValueError(f"solo config{where}: toolchains.{name}.gates must be an array")
+            raise ValueError(f"solo.yaml pipeline{where}: toolchains.{name}.gates must be a list")
     if not isinstance(config.get("always"), list):
-        raise ValueError(f'solo config{where} is missing an "always" array')
+        raise ValueError(f'solo.yaml pipeline{where} is missing an "always" list')
     task_sources = config.get("taskSources")
     if task_sources is not None:
         if not isinstance(task_sources, list):
-            raise ValueError(f'solo config{where}: "taskSources" must be an array')
+            raise ValueError(f'solo.yaml pipeline{where}: "taskSources" must be a list')
         for s in task_sources:
             if not isinstance(s, dict) or not s.get("name") or not s.get("type"):
                 raise ValueError(
-                    f"solo config{where}: each taskSources entry needs "
+                    f"solo.yaml pipeline{where}: each taskSources entry needs "
                     "{ name, type, enabled?, config? }"
                 )
     return config
 
 
-def load_config(start_dir: str | None = None) -> dict:
+def load_project_config(start_dir: str | None = None) -> dict | None:
+    """Parse solo.yaml (walking up); return the whole document, or None."""
     p = find_config_path(start_dir)
     if not p:
-        raise ValueError(
-            f"Could not find {CONFIG_NAME} walking up from "
-            f"{os.path.abspath(start_dir or os.getcwd())}. "
-            f"Copy templates/solo.config.template.json to your repo root."
-        )
+        return None
     try:
         with open(p, encoding="utf-8") as fh:
-            raw = fh.read()
-    except OSError as e:
-        raise ValueError(f"Could not read {p}: {e}") from e
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Could not parse {p} as JSON: {e}") from e
-    return validate_config(parsed, p)
+            parsed = yaml.safe_load(fh.read())
+    except (OSError, yaml.YAMLError):
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def load_config(start_dir: str | None = None) -> dict | None:
+    """Return the validated `pipeline:` section of solo.yaml, or None if absent."""
+    doc = load_project_config(start_dir)
+    if not doc:
+        return None
+    pipeline = doc.get("pipeline")
+    if not isinstance(pipeline, dict) or not pipeline.get("toolchains"):
+        return None
+    return validate_config(pipeline, find_config_path(start_dir))
 
 
 # ─── Manifest discovery (was discover.js) ───────────────────────────────
@@ -361,7 +372,8 @@ def run_hook(name: str, stdin_str: str | None, start_dir: str | None = None) -> 
 
 
 def get_config(start_dir: str | None = None) -> dict:
-    return load_config(start_dir) if find_config_path(start_dir) else discover(start_dir)
+    cfg = load_config(start_dir)
+    return cfg if cfg else discover(start_dir)
 
 
 def longest_prefix_match(file: str, dirs: list[str]) -> str | None:
