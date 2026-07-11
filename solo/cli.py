@@ -260,3 +260,14 @@ def count_cmd(
 
 def count(args: list[str] | None = None) -> None:
     count_app(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-spec  —  Spec-contract CLI (native OpenSpec implementation)
+# ---------------------------------------------------------------------------
+
+
+def spec(args: list[str] | None = None) -> None:
+    from solo.spec import main
+
+    main(args)
