@@ -8,11 +8,15 @@ Consult these skills before acting:
 - .claude/skills/spec-driven-development/SKILL.md
 - .claude/skills/documentation-and-adrs/SKILL.md
 
+Delegate architecture and decomposition to the `architect` subagent. Inputs come
+from the discovery docs (`docs/product/`, `docs/research/`); outputs go to the
+standardized `docs/engineering/` tree (see `docs/README.md`).
+
 ## Instructions
 
 ### Phase 1: Brief
 
-1. Read `docs/research/` and `docs/idea.md`.
+1. Read `docs/product/` (brief, prd), `docs/research/`, and `docs/idea.md`.
 2. Synthesize `.solo/spec/PROJECT_BRIEF.md` with:
    - Mission statement, non-negotiables, product perspective
    - Milestones and exit gates
@@ -23,7 +27,8 @@ Consult these skills before acting:
 ### Phase 2: Architecture
 
 1. Design system architecture: C4 diagrams, data flow, tech stack.
-2. Write `docs/architecture.md`.
+2. Write `docs/engineering/architecture.md` and `docs/engineering/tech-stack.md`;
+   record significant choices as ADRs under `docs/engineering/decisions/`.
 3. **Fill in `CLAUDE.md` Project Specifics** — now that the toolchain and
    commands are decided, replace the `<...>` placeholders in the project root
    `CLAUDE.md` (Project Specifics section) with the real setup, test, lint/
@@ -34,8 +39,9 @@ Consult these skills before acting:
 ### Phase 3: Module Decomposition
 
 1. Identify module boundaries (domain, deployment, parallelization).
-2. For each module, write an interface spec at `docs/interfaces/<provider>--<consumer>.md`.
-3. Write `docs/modules.md` — module catalog with dependency graph.
+2. For each module edge, write an interface spec at
+   `docs/engineering/interfaces/<provider>--<consumer>.md`.
+3. Write `docs/engineering/modules.md` — module catalog with dependency graph.
 4. Write `.solo/spec/ROADMAP.md` — milestone → capability → module mapping.
 5. Scaffold `modules/<name>/` directories with their own `solo.yaml`:
    ```

@@ -1,9 +1,9 @@
 # Runbook: Building a Full App with Solo
 
 > **Audience**: The Product Owner / Domain Expert driving a Solo project.
-> **Goal**: Take a raw idea *or* a finished product document and turn it into
-> production-ready, multi-module software — end to end — using Solo's
-> `/solo:*` commands and CLI tools.
+> **Goal**: Take a raw idea, a finished product document, *or* an existing
+> codebase and turn it into production-ready, multi-module software — end to end —
+> using Solo's `/solo:*` commands, subagents, and CLI tools.
 
 Solo is an autonomous software company inside Claude Code. You decide **what**
 and **why**; Solo decides **how** and executes. You review key artifacts at
@@ -14,38 +14,59 @@ review at each gate, and how to recover when things stall.
 
 ---
 
-## 0. Two Ways to Start
+## 0. Greenfield or Brownfield
 
-Solo supports two entry points. Both converge on the same pipeline after
-planning.
+Solo starts from any of three points. All converge on the same pipeline after
+**DISCOVERY**.
 
-| Starting point | What you have | Where you enter |
+| Starting point | What you have | Mode |
 |---|---|---|
-| **A — An idea** | A one-paragraph goal, a napkin sketch, a "wouldn't it be cool if…" | `/solo:init` → `/solo:research` → `/solo:plan` |
-| **B — A product document** | A finished PRD, spec, or design doc | `/solo:init` → (skim/skip research) → `/solo:plan` |
-
-The difference is only in how much of the **RESEARCH** phase you need. From
-**PLAN** onward, the flow is identical.
+| **An idea** | A one-paragraph goal, a napkin sketch | Greenfield |
+| **A product document** | A finished PRD, spec, or design doc | Greenfield |
+| **An existing codebase** | Working software you're extending | Brownfield |
 
 ```
-IDEA → RESEARCH → ARCHITECT → DECOMPOSE → [per-module DEVELOP] → INTEGRATE → REVIEW → SHIP
-  │        │           │           │              │                  │          │        │
-init    research     plan  ─────────┘          develop           integrate   review    ship
+                    ┌── greenfield: from idea/doc ──┐
+INIT → DISCOVERY →  │                               │ → PLAN → DEVELOP → INTEGRATE → REVIEW → SHIP
+        │           └── brownfield: audit first ────┘      (architect + decompose)
+        │
+        └─ brainstorm → research → PRD → author docs   (product-owner · researcher · architect)
 ```
 
-Every phase is a checkpoint. You can stop after any phase and pick up later
-with `/solo:resume`. After the first launch, new work runs through the
-**[change loop](#after-launch--exploring--adding-new-features)** rather than
-the full phase flow.
+Every phase is a checkpoint. Stop after any phase and pick up with `/solo:resume`.
+After the first launch, new work runs through the
+**[change loop](#after-launch--exploring--adding-new-features)** rather than the
+full phase flow.
+
+### The team — subagents
+
+Solo delegates each kind of work to a specialist subagent (`.claude/agents/`).
+You don't invoke them directly; the `/solo:*` commands route to them:
+
+| Subagent | Owns | Shows up in |
+|---|---|---|
+| `product-owner` | the WHAT & WHY — idea, PRD, acceptance | brainstorm, PRD, PO gates |
+| `researcher` | the LANDSCAPE — market + technical research | research |
+| `architect` | the HOW (system) — architecture, decomposition, ADRs | plan, brownfield audit |
+| `developer` | the HOW (code) — TDD implementation | develop |
+
+### The docs live in a standard tree
+
+Discovery and planning write into a fixed layout so every fact has one home
+(full map in [`docs/README.md`](README.md)):
+
+```
+docs/
+├── idea.md          # the seed
+├── product/         # product-owner:  brief, prd, personas, user-stories
+├── research/        # researcher:     market-landscape, competitor, technical-approach
+├── engineering/     # architect:      architecture, tech-stack, interfaces/, decisions/
+└── audit/           # brownfield:     codebase-map, architecture-current, constraints
+```
 
 ---
 
-## Path A — From an Idea
-
-Use this when all you have is a concept. Solo will do the domain research,
-propose an architecture, and decompose the system for you.
-
-### A1. Initialize the project — `/solo:init`
+## INIT — Scaffold the project
 
 ```
 /solo:init --goal "Build a self-hosted read-later app with full-text search and AI summaries"
@@ -56,90 +77,77 @@ What Solo does:
 - Creates `solo.yaml` (project name, version, goal)
 - Writes `.solo/state.json` at phase `init`, status `done`
 - Captures your goal in `docs/idea.md`
-- Scaffolds `docs/interfaces/` and `modules/`
+- Scaffolds the **standardized `docs/` tree** (`product/`, `research/`,
+  `engineering/`) + `docs/README.md`, and `modules/`
 - Writes a project **`CLAUDE.md`** operating manual (from
   `.claude/templates/CLAUDE.md`) — the autonomous, TDD-first, product-focused
   rules every later phase runs under. `/solo:plan` fills in its
   toolchain/test/run commands once they're decided.
 - Runs `git init`
 
-**Your job**: If Solo asks clarifying questions about the goal, answer them.
-The clearer the goal, the better the research. This is the **Goal Clarity**
-gate.
-
-### A2. Research the domain — `/solo:research`
-
-```
-/solo:research
-```
-
-Solo reads `docs/idea.md` and uses the `deep-research` skill to fan out web
-searches, fetch sources, and adversarially verify claims. It writes:
-
-- `docs/research/00-domain-overview.md`
-- `docs/research/01-competitor-analysis.md`
-- `docs/research/02-technology-assessment.md`
-- `docs/research/03-architecture-tradeoffs.md`
-
-**Your job (Research Quality gate)**: Read the summary Solo presents. If the
-research missed a competitor, misjudged the tech landscape, or went down the
-wrong path, tell it — it will dig deeper. Approve when the picture is right.
-On approval the phase is marked `approved`.
-
-> **Tip**: This is the cheapest place to correct course. A wrong assumption
-> caught here saves you rework across every later phase.
-
-Continue to **[PLAN](#the-plan-phase-architect--decompose)**.
+For **brownfield**, run `/solo:init` inside the existing repo (or point Solo at
+it); the audit in DISCOVERY maps what's already there.
 
 ---
 
-## Path B — From a Product Document
+## The DISCOVERY Phase
 
-Use this when you already have a PRD, functional spec, or design doc. You want
-Solo to honor your document, not re-derive it.
-
-### B1. Initialize with your document
+Discovery is the front of the funnel — where an idea becomes a grounded, written
+product definition. It's the single biggest lever against building the wrong
+thing. Run the whole thing with one command:
 
 ```
-/solo:init --goal "See docs/idea.md"
+/solo:discover
 ```
 
-Then place your product document where Solo will read it:
+`/solo:discover` detects greenfield vs brownfield and runs four steps, each
+delegated to a subagent. You can also run any step on its own.
 
-- Put the canonical goal / mission in **`docs/idea.md`** (Solo always reads
-  this first).
-- Drop the full document into **`docs/research/`** (e.g.
-  `docs/research/PRODUCT_SPEC.md`). Anything in `docs/research/` is treated as
-  authoritative input to planning.
+### Brownfield only — audit first
 
-You can do this by asking Solo directly:
+Before anything else, the `architect` + `researcher` map the existing system into
+`docs/audit/`: `codebase-map.md` (what exists, where), `architecture-current.md`
+(how it works today), `constraints.md` (what must not break). Every later step is
+constrained by this — the idea is scoped to the system, research targets the
+delta, and the architect changes only what the goal requires.
 
-> "I have a full PRD. Save it to `docs/research/PRODUCT_SPEC.md`, extract the
-> one-paragraph mission into `docs/idea.md`, then initialize the Solo project."
+### 1 — Brainstorm the idea — `/solo:brainstorm`
+`product-owner` expands the seed into a shaped concept (problem, users, why-now,
+core value, riskiest assumption), diverging into a few real options then
+converging on a recommendation. Writes `docs/idea.md` + `docs/product/brief.md`.
+**Gate:** confirm the framing before spending research effort — the cheapest place
+to correct course.
 
-### B2. Research is optional
+### 2 — Research the landscape — `/solo:research`
+`researcher` runs two tracks together — **market landscape** and **technical
+approach** — fanning out searches, adversarially verifying load-bearing claims,
+and citing sources. Writes `docs/research/*`. **Gate:** approve the picture; if it
+missed a competitor or misjudged the stack, say so and it digs deeper.
 
-Because you already have a spec, you can:
+### 3 — Brainstorm & author the PRD — `/solo:prd`
+`product-owner` turns the brief + research into `docs/product/prd.md` — goals &
+**non-goals**, users, journeys, testable requirements, success metrics, and an
+explicit **out-of-scope** list (the main defense against over-engineering) — plus
+`personas.md` and `user-stories.md`. **Gate:** PRD approval.
 
-- **Skip research entirely** — go straight to `/solo:plan`. Solo will read
-  `docs/idea.md` + `docs/research/` and synthesize the brief from your
-  document.
-- **Or run a light `/solo:research`** — to fill gaps your document doesn't
-  cover (competitor landscape, tech-stack validation). Ask Solo to "research
-  only the open questions in the PRD, don't re-derive what's already
-  specified."
+### 4 — Author the needed docs
+`architect` stands up the `docs/engineering/` skeleton (architecture, tech-stack,
+interfaces/, decisions/) enough to hand off to PLAN — authoring only what the next
+phase consumes, not a documentation museum.
 
-Either way, the key is: your document lives in `docs/research/`, so PLAN
-treats it as the source of truth.
+> **Already have a PRD?** Drop it into `docs/product/prd.md` and run
+> `/solo:discover` — it will skip idea brainstorming, run light gap-research only,
+> and go straight to authoring engineering docs.
 
-Continue to **[PLAN](#the-plan-phase-architect--decompose)**.
+> **Discovery ends** the moment `/solo:plan` could write a defensible brief,
+> architecture, and decomposition from these docs. Then stop researching and build.
 
 ---
 
 ## The PLAN Phase (Architect + Decompose)
 
-`/solo:plan` is where both paths converge. It runs three sub-phases and stops
-for your approval at each.
+`/solo:plan` is where discovery converges into a buildable plan, driven by the
+`architect` subagent. It runs three sub-phases and stops for your approval at each.
 
 ```
 /solo:plan
@@ -147,7 +155,7 @@ for your approval at each.
 
 ### Phase 1 — Brief
 
-Solo reads `docs/research/` + `docs/idea.md` and synthesizes
+Solo reads `docs/product/` + `docs/research/` + `docs/idea.md` and synthesizes
 `.solo/spec/PROJECT_BRIEF.md`:
 
 - Mission statement, non-negotiables, product perspective
@@ -164,7 +172,8 @@ intent before approving.
 ### Phase 2 — Architecture
 
 Solo designs the system (C4 diagrams, data flow, tech stack) and writes
-`docs/architecture.md`.
+`docs/engineering/architecture.md` + `docs/engineering/tech-stack.md`, recording
+significant choices as ADRs under `docs/engineering/decisions/`.
 
 **Your job (Architecture Viability gate)**: Make the tradeoff decisions only a
 domain expert can make (e.g. "Postgres vs SQLite", "monolith vs services").
@@ -174,11 +183,11 @@ Approve when the shape is right.
 
 Solo identifies module boundaries and writes:
 
-- `docs/interfaces/<provider>--<consumer>.md` — one interface spec per edge
-- `docs/modules.md` — module catalog + dependency graph
+- `docs/engineering/interfaces/<provider>--<consumer>.md` — one interface spec per edge
+- `docs/engineering/modules.md` — module catalog + dependency graph
 - `.solo/spec/ROADMAP.md` — milestone → capability → module mapping
 - `modules/<name>/` scaffolds, each with its own `solo.yaml`, `.solo/state.json`,
-  `src/`, `tests/`, and `docs/interfaces/`
+  `src/`, `tests/`, and `docs/interfaces/` (per-module stubs for its deps)
 
 **Your job (Interface Completeness gate)**: Validate the module boundaries and
 that every interface a module consumes is specified. Approve to mark
@@ -560,11 +569,11 @@ You rarely call these directly, but they explain what Solo is doing:
 
 ## End-to-End Example
 
-### From an idea
+### Greenfield — from an idea
 
 ```
 /solo:init --goal "Build a self-hosted read-later app with full-text search and AI summaries"
-/solo:research                 # review + approve the research
+/solo:discover                 # brainstorm → research → PRD → author docs (gates along the way)
 /solo:plan                     # approve brief → architecture → modules
 /solo:develop --all            # autonomous build; accept at PO gates
 /solo:integrate                # wire modules, approve integration
@@ -572,23 +581,31 @@ You rarely call these directly, but they explain what Solo is doing:
 /solo:ship --bump minor        # sign off on the release
 ```
 
-### From a product document
+Prefer to drive discovery step by step? Swap `/solo:discover` for:
+`/solo:brainstorm` → `/solo:research` → `/solo:prd`.
+
+### Greenfield — from a product document
 
 ```
-# 1. Save your PRD into the project
-#    → docs/research/PRODUCT_SPEC.md   (full document, authoritative)
-#    → docs/idea.md                    (one-paragraph mission)
+# Save your PRD to docs/product/prd.md and a one-line mission to docs/idea.md
 /solo:init --goal "See docs/idea.md"
-
-# 2. (optional) research only the gaps your PRD leaves open
-/solo:research
-
-# 3. plan reads your PRD as source of truth
-/solo:plan                     # approve brief → architecture → modules
+/solo:discover                 # skips idea brainstorm; gap-research only; authors eng docs
+/solo:plan
 /solo:develop --all
 /solo:integrate
 /solo:review
 /solo:ship --bump minor
+```
+
+### Brownfield — extending an existing codebase
+
+```
+# run inside the existing repo
+/solo:init --goal "Add team workspaces + sharing to the read-later app"
+/solo:discover                 # audits docs/audit/* first, then idea→research→PRD scoped to the delta
+/solo:plan                     # architecture changes honor existing constraints
+/solo:develop --all            # or drive a single change via the change loop below
+/solo:integrate && /solo:review && /solo:ship --bump minor
 ```
 
 ---
@@ -601,7 +618,9 @@ with auto-fix loops.
 | Phase | Your decision | Approve with |
 |---|---|---|
 | IDEA | Is the goal clear? | Answer clarifying questions |
-| RESEARCH | Is the research right? | Approve summary |
+| DISCOVERY · idea | Is the framing right? | Approve the shaped concept |
+| DISCOVERY · research | Is the research right? | Approve summary |
+| DISCOVERY · PRD | Is scope + out-of-scope right? | Approve the PRD |
 | ARCHITECT | Are the tradeoffs right? | Approve architecture |
 | DECOMPOSE | Are the module boundaries + interfaces complete? | Approve decomposition |
 | DEVELOP | Does each feature meet the product perspective? | Accept at PO gate |

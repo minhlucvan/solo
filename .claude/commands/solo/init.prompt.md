@@ -16,7 +16,10 @@ Consult these skills before acting:
    - `solo.yaml` with the user's project name
    - `.solo/state.json` — call `solo-state write --phase init --status done`
    - `docs/idea.md` — capture the goal
-   - `docs/interfaces/` — directory for future interface specs
+   - The **standardized `docs/` tree** — `docs/product/`, `docs/research/`,
+     `docs/engineering/` (with `interfaces/` and `decisions/` subdirs), and a
+     `docs/README.md` describing the layout (copy the canonical map from the
+     framework's `docs/README.md`). See the `project-discovery` skill.
    - `modules/` — directory for future module sub-projects
 
 3. **Scaffold the project operating manual** — copy `.claude/templates/CLAUDE.md`

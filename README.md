@@ -119,13 +119,13 @@ my-project/
 ├── .solo/
 │   └── state.json                # Parent state (decompose, integrate, review, ship)
 │
-├── docs/
-│   ├── idea.md                   # Goal statement
-│   ├── research.md               # Research synthesis
-│   ├── architecture.md           # System architecture
-│   └── interfaces/               # Canonical interface specs (source of truth)
-│       ├── core--api.md
-│       └── api--web.md
+├── docs/                         # Standard structure (see docs/README.md)
+│   ├── idea.md                   # The seed idea
+│   ├── product/                  # Product Owner: brief, prd, personas, user-stories
+│   ├── research/                 # Researcher: market-landscape, competitor, technical-approach
+│   ├── engineering/              # Architect: architecture, tech-stack, decisions/
+│   │   └── interfaces/           # Canonical interface specs (source of truth)
+│   └── audit/                    # Brownfield only: current-state of an existing codebase
 │
 ├── modules/                      # Isolated module projects
 │   ├── core/
@@ -175,12 +175,16 @@ my-project/
 │   │   ├── solo-review.js
 │   │   └── solo-ship.js
 │   ├── skills/                   # Skill files
+│   ├── agents/                   # Subagents: product-owner, researcher, architect, developer
 │   ├── templates/                # Scaffolding templates
 │   │   └── CLAUDE.md             # Project operating manual copied by /solo:init
 │   ├── commands/                 # Slash commands
 │   │   └── solo/
 │   │       ├── init.prompt.md
+│   │       ├── discover.prompt.md
+│   │       ├── brainstorm.prompt.md
 │   │       ├── research.prompt.md
+│   │       ├── prd.prompt.md
 │   │       ├── plan.prompt.md
 │   │       ├── develop.prompt.md
 │   │       ├── integrate.prompt.md
