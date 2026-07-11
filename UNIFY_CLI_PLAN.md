@@ -1,13 +1,21 @@
 # Unify CLI to Solo — Migration Plan
 
-> **Status**: ✅ Executed (defaults D1/D2/D3) | **Branch**: `claude/unify-cli-to-solo-zpvp0t` | **Last Updated**: 2026-07-11
+> **Status**: ✅ FULLY IMPLEMENTED | **Branch**: `claude/unify-cli-to-solo-zpvp0t` | **Last Updated**: 2026-07-11
 >
-> Executed with the low-risk defaults: config → `solo.config.json` (D1), `openspec/` dir kept (D2),
-> `/opsx:*` → `/solo:*` with `ship-code`→`implement` / `ship-plan`→`plan-change` / `ship-pr`→`code-pr` (D3).
-> `mzspec`=0, `opsx`=0, `openspec.js`=0 across `.claude/`; 17 tests green; `solo-spec.js` runs.
-> Deferred (as planned): renaming the `openspec/` dir, folding config into `solo.yaml`, renaming the
-> internal `openspec-propose`/`openspec-sync-specs` skills, and authoring the change-level `/solo:*`
-> command prompt files.
+> Everything is unified under `solo`. Beyond the original default-scope execution
+> (D1/D2/D3 brand sweep), all follow-ups are now done:
+> - **JS lib → Python CLI**: `solo-spec.js`/`gate-resolver.js`/`templates.js`/`tag-resolver.js`
+>   ported into the `solo` package (`solo-spec` / `solo-gate` / `solo-template` / `solo-tags`);
+>   `.claude/workflows/lib/` deleted; ~78 call sites rewired to bare console scripts.
+> - **D1-alt**: pipeline config folded into `solo.yaml` (`pipeline:` section).
+> - **D2-alt**: `openspec/` → `.solo/spec/`, DISTRIBUTED (per-module `.solo/spec/`), with a
+>   `**/.solo/*` + `!**/.solo/spec/` gitignore carve-out so the contract stays tracked at any depth.
+> - **Skills**: `openspec-propose`/`openspec-sync-specs` → `solo-propose`/`solo-sync-specs`.
+> - **Commands**: change-level `/solo:*` prompts authored (propose, spec, spec-pr, plan-change,
+>   implement, address-review, merge-pr, archive, template).
+>
+> `mzspec`=0, `opsx`=0, `openspec.js`=0, `openspec/`(path)=0 across `.claude/`; 31 tests green;
+> `solo-spec`/`solo-gate`/`solo-template`/`solo-tags` run. The "OpenSpec" *methodology* name is kept.
 >
 > Goal: collapse the three competing brand namespaces (`openspec`, `mzspec`/`mxspec`, `solo`)
 > that currently coexist in this repo into a **single `solo` surface**, matching the vision
