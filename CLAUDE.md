@@ -27,12 +27,21 @@ tests/                    # pytest suite for the package
 ├── skills/               # engineering skills loaded per phase
 ├── agents/               # subagents: product-owner, researcher, architect, developer
 └── workflows/            # .js orchestration (pipeline-driver, ship-code, ...)
-workspace/                # the product TEMPLATE the installer scaffolds (its own CLAUDE.md, docs/, ...)
+workspace/                # the product TEMPLATE the installer scaffolds
+├── CLAUDE.md             #   the product's operating manual (has {{PLACEHOLDERS}})
+└── .claude/              #   bundled MIRROR of the tooling (kept in sync via scripts/)
+scripts/                  # sync-workspace-tooling.sh — mirror .claude/ into workspace/.claude/
 docs/                     # framework docs: runbook, development-angles, docs-structure
 ```
 
 Changes to `workspace/` and `.claude/` ship to every new project via the
 `workspace-install` skill (`/solo:init`). Treat them as public API.
+
+**`workspace/.claude/` is a bundled MIRROR of `.claude/` tooling** (commands,
+skills, agents, workflows, hooks). `.claude/` is the source of truth. After
+editing any tooling, run `scripts/sync-workspace-tooling.sh` to re-mirror it, and
+commit both. `scripts/sync-workspace-tooling.sh --check` fails if they drift — use
+it as a gate.
 
 ---
 
@@ -113,6 +122,8 @@ reason **outside the change's scope**. Otherwise decide, note it, keep moving.
       confirm every path/command exists?
 - [ ] Did I keep the public contracts (state, CLI JSON, command names, template)
       stable or migrate all call sites?
+- [ ] If I touched `.claude/` tooling: did I run `scripts/sync-workspace-tooling.sh`
+      so `workspace/.claude/` matches (`--check` green)?
 - [ ] Docs (`README.md`, `docs/runbook.md`, skill/command prose) updated to match?
 
 Report honestly: paste failing output on failure; state verified-and-working

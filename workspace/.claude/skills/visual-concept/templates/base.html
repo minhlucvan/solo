@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<!-- ================================================================
+     CONCEPT: [Name of this concept]
+     TARGET: [Screen, component, or flow being designed]
+     STATUS: Draft  (→ Review → Final)
+     DESIGNER: Human + AI collaboration
+     DATE: [YYYY-MM-DD]
+     ================================================================
+     HOW TO USE THIS FILE
+     ─────────────────────
+     • Read the HTML comments — they explain intent, not just structure.
+     • Every component has a data-state attribute for quick state toggling.
+     • Use the browser console to switch states: setState('id', 'loading')
+     • Keep this file self-contained — no external dependencies beyond CDN.
+     ================================================================ -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[Concept Name] — Visual Concept</title>
+
+  <!-- ▸ TAILWIND CDN — No build step, just works -->
+  <script src="https://cdn.tailwindcss.com">
+  </script>
+  <!-- ▸ Custom fonts if needed (load from CDN sparingly) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <!-- ▸ GLOBAL STYLES — Keep minimal; prefer Tailwind utilities in markup -->
+  <style>
+    /* ── Print-friendly ──────────────────────────────────── */
+    @media print {
+      .no-print { display: none !important; }
+      body { font-size: 11pt; color: #000; background: #fff; }
+      @page { margin: 1.5cm; }
+    }
+
+    /* ── State visibility ────────────────────────────────── */
+    /* Each state container is hidden by default and shown
+       when its parent has the matching data-state value.     */
+    [data-state] > [data-state-content] { display: none; }
+    [data-state="loading"] > [data-state-content="loading"],
+    [data-state="empty"]   > [data-state-content="empty"],
+    [data-state="error"]   > [data-state-content="error"],
+    [data-state="populated"] > [data-state-content="populated"] { display: block; }
+
+    /* ── Custom overrides (only what Tailwind can't express) ─ */
+    /* Example: .custom-gradient { background: linear-gradient(...) } */
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased">
+
+  <!-- ╔══════════════════════════════════════════════════════════╗
+     ║  STATE TOGGLES (for interactive preview)                   ║
+     ║  Click buttons below to switch between UI states.          ║
+     ║  These are hidden when printed (.no-print).                ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+  <div class="no-print fixed bottom-4 right-4 z-50 flex gap-2">
+    <button onclick="setState('demo-card', 'loading')" class="rounded bg-yellow-500 px-3 py-1 text-xs text-white hover:bg-yellow-600">Loading</button>
+    <button onclick="setState('demo-card', 'empty')" class="rounded bg-gray-500 px-3 py-1 text-xs text-white hover:bg-gray-600">Empty</button>
+    <button onclick="setState('demo-card', 'error')" class="rounded bg-red-500 px-3 py-1 text-xs text-white hover:bg-red-600">Error</button>
+    <button onclick="setState('demo-card', 'populated')" class="rounded bg-green-500 px-3 py-1 text-xs text-white hover:bg-green-600">Populated</button>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════════════════╗
+     ║  LAYOUT: App shell                                       ║
+     ║  Wraps the entire page. Adjust grid/flex as needed.       ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+
+  <!-- ▸ TOPBAR — persistent header with logo + actions -->
+  <!-- AI NOTE: This is a minimal topbar; a real app would have
+       user avatar, notifications, breadcrumbs, etc. -->
+  <header class="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-3">
+    <div class="flex items-center gap-3">
+      <div class="h-8 w-8 rounded-lg bg-purple-600"></div>  <!-- logo placeholder -->
+      <span class="text-lg font-semibold">[App Name]</span>
+    </div>
+    <nav class="flex items-center gap-4">
+      <a href="#" class="text-sm text-gray-600 hover:text-gray-900">[Action 1]</a>
+      <a href="#" class="text-sm text-gray-600 hover:text-gray-900">[Action 2]</a>
+    </nav>
+  </header>
+
+  <!-- ▸ MAIN LAYOUT: Sidebar + Content (or single column) -->
+  <div class="flex">
+
+    <!-- ▸ SIDEBAR (optional — remove if not needed) -->
+    <aside class="hidden w-56 border-r border-gray-200 bg-white p-4 md:block">
+      <nav class="space-y-1">
+        <a href="#" class="block rounded-md bg-purple-50 px-3 py-2 text-sm font-medium text-purple-700">[Nav Item]</a>
+        <a href="#" class="block rounded-md px-3 py-2 text-sm text-gray-600 hover:bg-gray-50">[Nav Item]</a>
+        <a href="#" class="block rounded-md px-3 py-2 text-sm text-gray-600 hover:bg-gray-50">[Nav Item]</a>
+      </nav>
+    </aside>
+
+    <!-- ▸ CONTENT AREA — primary canvas -->
+    <main class="flex-1 p-6">
+
+      <!-- ╔════════════════════════════════════════════════════╗
+         ║  DEMO COMPONENT: [Component Name]                   ║
+         ║  [Brief description of what this component does]     ║
+         ║                                                     ║
+         ║  States:                                            ║
+         ║  • loading   — skeleton/spinner while data fetches  ║
+         ║  • empty     — zero-state with CTA                  ║
+         ║  • error     — error message with retry             ║
+         ║  • populated — the default data-present view        ║
+         ╚════════════════════════════════════════════════════╝ -->
+      <section id="demo-card" data-state="populated" class="mx-auto max-w-2xl">
+
+        <!-- ▸ LOADING STATE ──────────────────────────── -->
+        <div data-state-content="loading" class="space-y-4">
+          <div class="h-6 w-48 animate-pulse rounded bg-gray-200"></div>
+          <div class="h-4 w-96 animate-pulse rounded bg-gray-200"></div>
+          <div class="h-24 animate-pulse rounded-lg bg-gray-200"></div>
+          <div class="h-12 w-40 animate-pulse rounded bg-gray-200"></div>
+        </div>
+
+        <!-- ▸ EMPTY STATE ────────────────────────────── -->
+        <!-- Shown when there's no data yet. Always include a CTA. -->
+        <div data-state-content="empty" class="py-16 text-center">
+          <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
+            <svg class="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-900">Chưa có dữ liệu</h3>
+          <p class="mt-2 text-sm text-gray-500">[Description of why it's empty and what the user should do.]</p>
+          <button class="mt-6 rounded-lg bg-purple-600 px-5 py-2 text-sm font-medium text-white hover:bg-purple-700">[Call to Action]</button>
+        </div>
+
+        <!-- ▸ ERROR STATE ─────────────────────────────── -->
+        <!-- Shown when a data fetch fails. Always include retry. -->
+        <div data-state-content="error" class="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+          <p class="text-sm font-medium text-red-800">Không thể tải dữ liệu.</p>
+          <p class="mt-1 text-sm text-red-600">[Error detail or suggestion]</p>
+          <button class="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Thử lại</button>
+        </div>
+
+        <!-- ▸ POPULATED STATE ─────────────────────────── -->
+        <!-- The default view when data exists. This is the
+             primary design surface — spend most effort here. -->
+        <div data-state-content="populated" class="space-y-6">
+
+          <!-- Page heading -->
+          <div>
+            <h1 class="text-2xl font-bold text-gray-900">[Page Title]</h1>
+            <p class="mt-1 text-sm text-gray-500">[Page description / subtitle]</p>
+          </div>
+
+          <!-- ▸ Metric tiles row -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-xl border border-gray-200 bg-white p-4">
+              <p class="text-sm text-gray-500">[Metric label]</p>
+              <p class="mt-1 text-2xl font-bold text-gray-900">142</p>
+            </div>
+            <div class="rounded-xl border border-gray-200 bg-white p-4">
+              <p class="text-sm text-gray-500">[Metric label]</p>
+              <p class="mt-1 text-2xl font-bold text-gray-900">23</p>
+            </div>
+            <div class="rounded-xl border border-gray-200 bg-white p-4">
+              <p class="text-sm text-gray-500">[Metric label]</p>
+              <p class="mt-1 text-2xl font-bold text-gray-900">7</p>
+            </div>
+            <div class="rounded-xl border border-gray-200 bg-white p-4">
+              <p class="text-sm text-gray-500">[Metric label]</p>
+              <p class="mt-1 text-2xl font-bold text-gray-900">89%</p>
+            </div>
+          </div>
+
+          <!-- ▸ Content card -->
+          <div class="rounded-xl border border-gray-200 bg-white p-6">
+            <h2 class="text-lg font-semibold text-gray-900">[Section Title]</h2>
+            <div class="mt-4 divide-y divide-gray-100">
+              <!-- repeatable row -->
+              <div class="flex items-center justify-between py-3">
+                <div>
+                  <p class="font-medium text-gray-900">[Item name]</p>
+                  <p class="text-sm text-gray-500">[Item description]</p>
+                </div>
+                <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">Active</span>
+              </div>
+              <div class="flex items-center justify-between py-3">
+                <div>
+                  <p class="font-medium text-gray-900">[Item name]</p>
+                  <p class="text-sm text-gray-500">[Item description]</p>
+                </div>
+                <span class="rounded-full bg-yellow-100 px-3 py-1 text-xs font-medium text-yellow-700">Pending</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ▸ Actions bar -->
+          <div class="flex items-center justify-end gap-3">
+            <button class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button class="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700">Save</button>
+          </div>
+
+        </div><!-- /populated -->
+      </section>
+      <!-- ═══ END COMPONENT ═══ -->
+
+      <!-- ▸ PLACEHOLDER for more components — add below -->
+      <!-- <section id="second-component" data-state="populated">...</section> -->
+
+    </main>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════════════════╗
+     ║  SCRIPT: State toggling utility                           ║
+     ║  Call from browser console to preview different states.   ║
+     ║  Example: setState('demo-card', 'loading')                ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+  <script>
+    /**
+     * setState(componentId, state)
+     * Switches the data-state attribute on a component, showing/hiding
+     * its state contents. Used for interactive design review.
+     *
+     * @param {string} id  - The component's id attribute value
+     * @param {string} s   - One of: 'loading' | 'empty' | 'error' | 'populated'
+     */
+    function setState(id, s) {
+      const el = document.getElementById(id);
+      if (!el) { console.warn('No element with id:', id); return; }
+      el.dataset.state = s;
+    }
+
+    // ── Auto-refresh: page reloads when the HTML file changes ──
+    // (Uncomment if using the meta-refresh approach instead of python watcher)
+    // setTimeout(() => { location.reload(); }, 3000);
+  </script>
+</body>
+</html>

@@ -21,12 +21,12 @@ vs the *workspace* product you're about to build.
    `./<name>/` subdir; never clobber existing product files).
 
 2. Run the **`workspace-install`** skill to:
-   - Copy `workspace/` → target (`CLAUDE.md`, `solo.yaml`, `README.md`,
-     `.gitignore`, the standardized `docs/` tree, `modules/`, `integration/`, `.solo/`).
-   - Substitute `{{PROJECT_NAME}}` and `{{PROJECT_GOAL}}` in the copied files
-     (leave the `<...>` Project Specifics in `CLAUDE.md` for `/solo:plan`).
-   - Install the tooling into the target `.claude/` — copy `commands/solo/`,
-     `skills/`, and `agents/` from this framework.
+   - Copy the whole `workspace/` template → target in one step — `CLAUDE.md`,
+     `solo.yaml`, `README.md`, `.gitignore`, the standardized `docs/` tree,
+     `modules/`, `integration/`, **and the bundled `.claude/` tooling** (commands,
+     skills, agents, workflows, hooks). No separate tooling-fetch step.
+   - Substitute `{{PROJECT_NAME}}` and `{{PROJECT_GOAL}}` in the copied product
+     files (leave the `<...>` Project Specifics in `CLAUDE.md` for `/solo:plan`).
    - Initialize state (`solo-state write .solo/state.json --phase init --status done`)
      and `git init`.
 

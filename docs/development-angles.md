@@ -53,16 +53,21 @@ review → ship on your app. You never edit the tooling under `.claude/` here �
 `/solo:init` (backed by the `workspace-install` skill) is the one-way bridge from
 Angle 1 to Angle 2:
 
-1. Copies `workspace/` → the new project (its own `CLAUDE.md`, `docs/`, `solo.yaml`,
-   `modules/`, `.solo/`).
+1. Copies the whole `workspace/` template → the new project — its own `CLAUDE.md`,
+   `docs/`, `solo.yaml`, `modules/`, **and the bundled `.claude/` tooling**
+   (commands, skills, agents, workflows, hooks). One copy; no separate fetch.
 2. Fills `{{PROJECT_NAME}}` / `{{PROJECT_GOAL}}`.
-3. Installs the tooling into the project's `.claude/` (commands, skills, agents).
-4. Initializes state and git.
+3. Initializes state and git.
 
 The resulting workspace is **self-contained and portable** — it carries its own
 pinned copy of the tooling. To upgrade a workspace to a newer Solo, re-run
 `/solo:init` in it: only the `.claude/` tooling refreshes; product code and docs
 are untouched.
+
+> **Framework maintainers:** `workspace/.claude/` is a *mirror* of `.claude/`.
+> `.claude/` is the source of truth — after editing any command/skill/agent/
+> workflow, run `scripts/sync-workspace-tooling.sh` (and `--check` in CI) so the
+> template ships the latest tooling.
 
 ## Which am I in? — quick test
 
