@@ -29,6 +29,7 @@ solo-stub = "solo.cli:stub"
 solo-audit = "solo.cli:audit"
 solo-count = "solo.cli:count"
 solo-spec = "solo.cli:spec"
+solo-gate = "solo.cli:gate"
 
 [dependency-groups]
 dev = [

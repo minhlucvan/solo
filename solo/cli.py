@@ -271,3 +271,14 @@ def spec(args: list[str] | None = None) -> None:
     from solo.spec import main
 
     main(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-gate  —  Per-toolchain gate resolver (native, config-optional)
+# ---------------------------------------------------------------------------
+
+
+def gate(args: list[str] | None = None) -> None:
+    from solo.gate import main
+
+    main(args)
