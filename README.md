@@ -648,7 +648,7 @@ uv run mypy solo/
 
 ## Provenance
 
-Solo was extracted and generalized from the [finrag](https://github.com/minhlucvan/finrag) project, where the pipeline-driver workflow autonomously shipped 24+ real changes across a full-stack financial RAG engine (M0 foundation through M2 learned encoders and agent infrastructure). The OpenSpec system, 6-axis spec review, gate resolver, and multi-module decomposition were all proven on production code before being generalized into Solo.
+Solo's pipeline-driver workflow, OpenSpec contract system, 6-axis spec review, gate resolver, and multi-module decomposition were proven on production code — autonomously shipping 24+ real changes across M0 through M2 milestones — before being generalized into this standalone framework.
 
 ---
 

@@ -195,7 +195,7 @@ async function projectStage() {
   // ---- EXPLORE: synthesize the product perspective from existing docs ----
   const briefExists = (await shell('brief-exists', 'Explore', `test -f ${BRIEF} && echo yes`))
   const draftBrief = [
-    `Synthesize a canonical PROJECT_BRIEF for FinRAG that the whole pipeline reasons from. DOC-GROUNDED ONLY — every claim must trace to an existing doc; do NOT invent scope or do web research${deepResearch ? ' unless a gap is explicitly unfillable from the docs, in which case you MAY apply the deep-research skill for that gap' : ''}.`,
+    `Synthesize a canonical PROJECT_BRIEF for this project that the whole pipeline reasons from. DOC-GROUNDED ONLY — every claim must trace to an existing doc; do NOT invent scope or do web research${deepResearch ? ' unless a gap is explicitly unfillable from the docs, in which case you MAY apply the deep-research skill for that gap' : ''}.`,
     `Read: docs/idea.md, docs/abstract.md, docs/research/README.md + docs/research/0*.md, docs/engineering/README.md, docs/engineering/01-architecture.md, docs/engineering/03-poc-plan.md, docs/engineering/04-evaluation.md.`,
     `Write these sections: "## Mission" (1 para), "## Non-negotiables" (the 4 research invariants: retriever-not-forecaster, point-in-time, calibrated distribution + abstention, calibration-not-accuracy eval), "## Product perspective" (what a good outcome looks like for a user), "## Milestones & exit gates" (a table M0–M4 with Deliverable + Exit gate, verbatim intent from 03-poc-plan.md §2), "## Definition of done" (the headline out-of-sample table from poc-plan §3), "## Out of scope".`,
     briefExists ? `A brief already exists — REFRESH it in place, preserving anything still accurate.` : '',
@@ -557,7 +557,7 @@ async function milestoneExitGate(m) {
   phase('Milestone-gate')
   const res = await agent(
     [
-      `Act as the PRODUCT OWNER performing the go/no-go EXIT-GATE review for milestone "${m}" of FinRAG. Use Bash (read-only + you MAY run evals/tests).`,
+      `Act as the PRODUCT OWNER performing the go/no-go EXIT-GATE review for milestone "${m}" of this project. Use Bash (read-only + you MAY run evals/tests).`,
       `The exit gate (the "goal") is in docs/engineering/03-poc-plan.md §2 and mirrored in openspec/PROJECT_BRIEF.md — read the ${m} row and its Exit gate.`,
       `Gather evidence: which of ${m}'s changes are archived (ls openspec/changes/archive); the relevant tests/evals for the gate; run them if runnable (bash scripts/ci-free-gates.sh; any eval/scorecard CLI the milestone introduced).`,
       `DECIDE: "accept" (exit-gate evidence demonstrably holds — e.g. metric beats baseline out-of-sample; PIT tests + leak canary bite), "revise" (verifiable but NOT met — give concrete feedback), or "not-verifiable" (the harness/data to check this gate does not exist yet — advisory, pipeline continues).`,
@@ -579,7 +579,7 @@ async function processChange(c, label, preSt) {
   if (!st.hasProposal) {
     if (!autoPropose && !goal) return { change: c, stage: 'no-proposal', ok: false, reason: 'proposal.md missing (pass goal/autoPropose)' }
     phase('Propose')
-    try { await workflow('propose', { prompt: goal || `Implement change ${c} toward the FinRAG goal`, slug: c.replace(/^c\d+-/, ''), date }); log(`${lbl}: proposed`) }
+    try { await workflow('propose', { prompt: goal || `Implement change ${c} toward the project goal`, slug: c.replace(/^c\d+-/, ''), date }); log(`${lbl}: proposed`) }
     catch (e) { log(`${lbl}: propose error: ${e.message}`) }
   }
 
@@ -701,7 +701,7 @@ if (change) {
   if (autoPropose && (mode === 'full' || mode === 'project') && !dryRun && !reserveHit() && !HALTED && FAILED === 0 && DEFERRED === 0) {
     phase('Propose-next')
     const idea = await agent(
-      `The known OpenSpec backlog is fully shipped. Decide whether NEW changes are warranted toward the FinRAG goal${goal ? `: ${goal}` : ' (read README.md, openspec/PROJECT_BRIEF.md, openspec/ROADMAP.md, openspec/specs/)'}. Identify concrete, valuable, in-scope gaps — do NOT invent scope. Propose up to ${maxNewProposals} new changes as one-line "what to build"; none if the app is complete.\nReturn { proposals: [ ... ] }.`,
+      `The known OpenSpec backlog is fully shipped. Decide whether NEW changes are warranted toward the project goal${goal ? `: ${goal}` : ' (read README.md, openspec/PROJECT_BRIEF.md, openspec/ROADMAP.md, openspec/specs/)'}. Identify concrete, valuable, in-scope gaps — do NOT invent scope. Propose up to ${maxNewProposals} new changes as one-line "what to build"; none if the app is complete.\nReturn { proposals: [ ... ] }.`,
       { schema: { type: 'object', additionalProperties: false, required: ['proposals'], properties: { proposals: { type: 'array', items: { type: 'string' } } } }, label: 'ideate-next', phase: 'Propose-next', agentType: 'general-purpose' },
     )
     const proposals = (idea && idea.proposals) || []
