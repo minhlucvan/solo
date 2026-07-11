@@ -19,5 +19,5 @@ For each delta spec file under `openspec/changes/<change>/specs/`:
 Use `mv`/`cp`/`rm` for the file operations. Always validate after sync:
 
 ```
-node .claude/workflows/lib/solo-spec.js validate "<change>" --strict
+solo-spec validate "<change>" --strict
 ```

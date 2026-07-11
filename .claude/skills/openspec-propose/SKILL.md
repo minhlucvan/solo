@@ -9,7 +9,7 @@ tags: []
 Creates a new OpenSpec change with the standard artifact structure. Run:
 
 ```
-node .claude/workflows/lib/solo-spec.js new change "<name>"
+solo-spec new change "<name>"
 ```
 
 This scaffolds `openspec/changes/<name>/` with `proposal.md`, `design.md`, `tasks.md`, and `specs/`.

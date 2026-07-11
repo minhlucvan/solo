@@ -10,7 +10,7 @@ tags: [infra]
 
 Automate quality gates so that no change reaches `main` without passing the resolver-selected gates for every toolchain it touched. CI/CD is the enforcement mechanism for every other skill — it catches what humans and agents miss, and it does so consistently on every single change.
 
-This is a **polyglot** repo (`mezon-bot-ai`, consumed as the `platform/` git submodule). A single change can touch Python (`uv` workspace), Go (standalone modules, go 1.24), and TypeScript (`apps/portal`, pnpm). The gate resolver (`.claude/workflows/lib/gate-resolver.js`) maps each touched path to its owning package (nearest enclosing manifest) and runs that toolchain's gates — there is no single `make vet`/`make test`.
+This is a **polyglot** repo (`mezon-bot-ai`, consumed as the `platform/` git submodule). A single change can touch Python (`uv` workspace), Go (standalone modules, go 1.24), and TypeScript (`apps/portal`, pnpm). The gate resolver (`solo-gate`) maps each touched path to its owning package (nearest enclosing manifest) and runs that toolchain's gates — there is no single `make vet`/`make test`.
 
 **Shift Left:** Catch problems as early in the pipeline as possible. A bug caught in `ruff check` or `pyright` costs seconds; the same bug caught after merge costs hours. Move checks upstream — lint/typecheck before tests, tests before merge, merge before deploy. `/solo:implement` runs these same resolver gates *before* it opens the PR, so failures are caught on your machine, not in review.
 

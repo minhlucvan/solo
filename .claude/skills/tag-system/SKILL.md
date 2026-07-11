@@ -101,7 +101,7 @@ tags: [ui]
 
 ## How the Tag Resolver Works
 
-The `tag-resolver.js` module (`lib/tag-resolver.js`) uses simple set logic:
+The `solo-tags` CLI (`solo/tags.py`) uses simple set logic:
 
 1. **SKILL.md with no `tags` field** → always returned (universal)
 2. **SKILL.md with `tags: [ui, frontend]`** → only returned when the unit has BOTH `ui` AND `frontend` tags

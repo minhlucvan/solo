@@ -65,7 +65,7 @@ Don't silently fill in ambiguous requirements. The proposal's entire purpose is 
 
 1. **Objective** — What are we building and why? Who is the actor (asker in Mezon chat, tenant admin, worker, portal user)? What does success look like? Which `openspec/specs/<capability>` baseline does it extend or change, and which `docs/design/NNNN-*.md` rationale backs it?
 
-2. **Commands** — Full executable commands with flags, not just tool names. State the touched toolchain(s); the **gate resolver** (`.claude/workflows/lib/gate-resolver.js`) maps each path to its owning package and runs that toolchain's gates:
+2. **Commands** — Full executable commands with flags, not just tool names. State the touched toolchain(s); the **gate resolver** (`solo-gate`) maps each path to its owning package and runs that toolchain's gates:
    ```
    Python (member dir D):  uv --directory D run ruff check .
                            uv --directory D run ruff format --check .

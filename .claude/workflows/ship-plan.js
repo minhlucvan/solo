@@ -3,7 +3,7 @@ export const meta = {
   description:
     'Plan the execution of an APPROVED OpenSpec change as a reviewable handoff under .handoff/<change>/. Groups the change into a FEW test-first work-units (aim 1-4; collapse a small change to one) split along natural seams — package, capability, or spec requirement — NOT one unit per tasks.md line. Each unit is TDD and single-toolchain (py|go|ts): testDeliverables (the failing tests to write first — tests/test_*.py | *_test.go | *.test.ts(x) — asserting the delta-spec scenarios) then codeDeliverables (the production change), and covers one or more tasks.md items. Writes plan.json (the index of units), one tasks/<NN>-<slug>.md per unit (combined test+code plan), and a README.md of shared context. Honors args.local — when true, the plan.json carries localOnly=true so ship-code picks up the local merge path. Writes NO production code and creates NO branch. Idempotent: re-planning preserves any unit already marked done. The handoff is meant to be reviewed (and optionally hand-edited) before /solo:implement executes it.',
   phases: [
-    { title: 'Preflight', detail: 'node .claude/workflows/lib/solo-spec.js status + validate; read change artifacts' },
+    { title: 'Preflight', detail: 'solo-spec status + validate; read change artifacts' },
     { title: 'Plan', detail: 'group change into a few TDD units, write .handoff/<change>/' },
   ],
 }
@@ -28,7 +28,7 @@ const PREFLIGHT = {
   type: 'object', additionalProperties: false,
   required: ['ok', 'reason', 'changeRoot', 'proposalPath', 'designPath', 'tasksPath', 'specPaths', 'changeTasks'],
   properties: {
-    ok: { type: 'boolean', description: 'true only if node .claude/workflows/lib/solo-spec.js status + validate succeeded' },
+    ok: { type: 'boolean', description: 'true only if solo-spec status + validate succeeded' },
     reason: { type: 'string' },
     changeRoot: { type: 'string' },
     proposalPath: { type: ['string', 'null'] },
@@ -110,7 +110,7 @@ const HANDOFF_FORMAT = [
   `   ## Summary  (2-5 sentences from the proposal)`,
   `   ## Artifacts  (links: proposal, design, tasks.md, delta specs)`,
   `   ## Unit index  (table: id | covers tasks | test files | code files)`,
-  `   ## Conventions  (per-toolchain gates via .claude/workflows/lib/gate-resolver.js, tenant_id everywhere, citations-mandatory, temperature==0, server-side ACL, TEST_DATABASE_URL/pgvector for DB tests, evidence dir)`,
+  `   ## Conventions  (per-toolchain gates via solo-gate, tenant_id everywhere, citations-mandatory, temperature==0, server-side ACL, TEST_DATABASE_URL/pgvector for DB tests, evidence dir)`,
   ``,
   `IDEMPOTENCY: if ${handoffDir}/plan.json already exists, read it first and PRESERVE the`,
   `status of any unit already marked "done" (do not regress it to "todo"); you may rewrite`,
@@ -144,8 +144,8 @@ phase('Preflight')
 const pre = await agent(
   [
     `Preflight planning for OpenSpec change "${change}". Use Bash. Steps:`,
-    `1. node .claude/workflows/lib/solo-spec.js status --change "${change}" --json — parse changeRoot, proposal/design/tasks artifact paths, and the delta-spec paths. Read proposal.md for a one-line title.`,
-    `2. node .claude/workflows/lib/solo-spec.js validate "${change}" --strict (fall back to non-strict) — MUST pass; if not, ok=false + reason and STOP.`,
+    `1. solo-spec status --change "${change}" --json — parse changeRoot, proposal/design/tasks artifact paths, and the delta-spec paths. Read proposal.md for a one-line title.`,
+    `2. solo-spec validate "${change}" --strict (fall back to non-strict) — MUST pass; if not, ok=false + reason and STOP.`,
     `3. Read the change's tasks.md and return its checklist items in order as changeTasks (n = two-digit ordinal by position, text = the line, done = whether it is [x]). For each task, also extract tags: look for "(tags: ...)" in the task title line, e.g. "## Task [1]: Login form  (tags: ui, auth)" → tags: ["ui", "auth"]. If no explicit tags, leave tags empty. Also infer tags from the task text (if it mentions UI keywords like "page", "screen", "component", "form", infer "ui" tag; if "API", "endpoint", "route", infer "api"; if "migration", "schema", infer "db"; etc.).`,
     `Do NOT create a branch and do NOT edit files. Return the structured result.`,
   ].join('\n'),

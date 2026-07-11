@@ -84,7 +84,7 @@ With the test green, improve the code without changing behavior:
 Then confirm the **resolver-selected gates** are still green. Get the exact commands for the files you touched from the gate resolver — don't hand-type or guess them:
 
 ```bash
-git diff --name-only <base>...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin
+git diff --name-only <base>...HEAD | solo-gate --stdin
 # → prints the exact per-toolchain gate commands (lint/type/test) from solo.config.json,
 #   plus any project gates and `solo-spec validate "<change>" --strict`. Run each; each must exit 0.
 ```
@@ -263,7 +263,7 @@ For complex bug fixes, spawn a subagent to write the reproduction test (in the t
 After completing any implementation:
 
 - [ ] Every new behavior has a corresponding test in the touched package's language (parametrized/table-driven where practical)
-- [ ] The **resolver-selected gates** pass (the exact commands from `gate-resolver.js` + `solo-spec validate "<change>" --strict`)
+- [ ] The **resolver-selected gates** pass (the exact commands from `solo-gate` + `solo-spec validate "<change>" --strict`)
 - [ ] Bug fixes include a reproduction test that failed before the fix
 - [ ] Test names describe the behavior being verified
 - [ ] No tests were skipped or disabled to get green
@@ -279,5 +279,5 @@ This skill is the **generic methodology**. The concrete, project-specific facts 
 
 - **Test commands per toolchain** → `solo.config.json` → `toolchains.<tc>.gates` (the resolver emits these for the files you touched). Don't hardcode `pytest`/`go test`/`pnpm test` — use what the config says.
 - **Invariants your tests must respect** → `solo.config.json` → `invariants` (e.g. data-isolation, refusal, determinism, append-only). A reproduction/edge test should assert the relevant one.
-- **Test-file patterns, frameworks, fixtures, DB/service setup, and any threshold gates** → the project's **`tdd` convention template** at `<templatesDir>/tdd/TEMPLATE.md` (default `openspec/templates/tdd/`). View it with `node .claude/workflows/lib/templates.js show tdd`. If absent, follow your repo's existing conventions and propose authoring one (`/solo:template-create`).
+- **Test-file patterns, frameworks, fixtures, DB/service setup, and any threshold gates** → the project's **`tdd` convention template** at `<templatesDir>/tdd/TEMPLATE.md` (default `openspec/templates/tdd/`). View it with `solo-template show tdd`. If absent, follow your repo's existing conventions and propose authoring one (`/solo:template-create`).
 - **OpenSpec lifecycle.** Non-trivial work is spec-driven; the `/solo:implement` pipeline runs a **Test(Red) phase before Implement** — failing tests first, then the implementation makes them green. Test evidence (output + coverage) is captured under `openspec/changes/<name>/evidence/`.

@@ -115,7 +115,7 @@ const res = await agent(
     `Comments:`,
     ...actionable.map((t, i) => `  ${i + 1}. [${t.id}] ${t.path}:${t.line || '?'} (${t.author}): ${t.body}`),
     `For EACH actionable comment: make the MINIMAL code/test/spec change that resolves it on ${branch}. If a comment requests a behavior change that contradicts the merged spec contract, do NOT silently change it — note it in notes and leave that thread for the human (the contract changes via /solo:spec + /solo:spec-pr, not here).`,
-    `After the edits, RE-VERIFY only the touched packages: git diff --name-only ${base}...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin → run every printed gate; set verifyOk=true only if all pass (DB-dependent pytest skips without TEST_DATABASE_URL = not a failure).`,
+    `After the edits, RE-VERIFY only the touched packages: git diff --name-only ${base}...HEAD | solo-gate --stdin → run every printed gate; set verifyOk=true only if all pass (DB-dependent pytest skips without TEST_DATABASE_URL = not a failure).`,
     `Make focused commit(s): git add <only the touched paths> && git commit -s -m "fix(${change}): address review — <thread summary>" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>". Capture commit shas. Do NOT push here.`,
     `Return addressed (each comment id + path + one-line action), commits, verifyOk, notes (incl. any threads left for the human).`,
   ].join('\n'),

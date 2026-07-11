@@ -37,9 +37,10 @@ Solo is not just a CLI. It is a **full-stack SDLC framework** comprising:
 └──────────────────────┬──────────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────────┐
-│              Python CLI Tools (uv run solo-*)                 │
+│              Python CLI Tools (solo-*)                        │
 │  solo-state  │ solo-scout │ solo-deps │ solo-status          │
 │  solo-stub   │ solo-audit │ solo-count                       │
+│  solo-spec   │ solo-gate  │ solo-template │ solo-tags         │
 └──────────────────────┬──────────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────────┐
@@ -183,7 +184,8 @@ my-project/
 │   │       ├── review.prompt.md
 │   │       ├── ship.prompt.md
 │   │       └── status.prompt.md
-│   └── lib/                      # Shared libraries
+│   │                            # (spec/gate/template/tags CLIs live in the
+│   │                            #  solo Python package, not a JS lib dir)
 │
 ├── CHANGELOG.md
 └── README.md
@@ -378,6 +380,54 @@ Count shipped vs pending changes in a module's `openspec/changes/` tree.
 ```bash
 solo-count [module-dir]                   # Count changes
 # Output: {shipped, pending, total}
+```
+
+### `solo-spec` — Spec-Contract CLI
+
+Native OpenSpec implementation. Operates on the `openspec/` tree in the cwd.
+(Formerly `node .claude/workflows/lib/solo-spec.js`.)
+
+```bash
+solo-spec init                            # Scaffold openspec/ dirs
+solo-spec new change <name>               # Create a change skeleton
+solo-spec validate <change> [--strict]    # Validate a change's artifacts
+solo-spec status --change <name>          # JSON status of one change
+solo-spec list                            # {active, archived} changes
+solo-spec archive <change>                # Move a change to archive/
+```
+
+### `solo-gate` — Gate Resolver
+
+Map `git diff --name-only` output to the per-toolchain quality gates.
+Config-optional: `solo.config.json` → zero-config discovery → `resolve-gates` hook.
+(Formerly `node .claude/workflows/lib/gate-resolver.js`.)
+
+```bash
+git diff --name-only <base>...HEAD | solo-gate --stdin --json
+solo-gate packages/core/x.py apps/web/y.ts   # ad-hoc gate plan
+```
+
+### `solo-template` — Template Manager
+
+Discover and manage optional task-planning templates under `openspec/templates/`.
+(Formerly `node .claude/workflows/lib/templates.js`.)
+
+```bash
+solo-template list [--json]               # List templates
+solo-template show <name>                 # Print a template
+printf '%s' "<body>" | solo-template create <name> --description "<d>"
+solo-template remove <name>               # Delete a template
+```
+
+### `solo-tags` — Tag Resolver
+
+Deterministic tag-driven skill/hook resolution.
+(Formerly the dormant `lib/tag-resolver.js` module.)
+
+```bash
+solo-tags skills --tags a,b --dirs .claude/skills   # Skills matching tags
+solo-tags hooks <event> --tags a,b --dirs <dirs>    # Hooks matching tags
+solo-tags classify <files...> --mappings <cfg.json> # Infer tags from paths
 ```
 
 ---

@@ -23,7 +23,7 @@ then findings are consolidated into a review report.
 
 ## Process
 
-1. Run `node .claude/workflows/lib/solo-spec.js validate "<change>" --strict`
+1. Run `solo-spec validate "<change>" --strict`
 2. Review each axis independently
 3. Fix Blocker/Required findings, re-validate
 4. Write REVIEW.md with verdict and findings

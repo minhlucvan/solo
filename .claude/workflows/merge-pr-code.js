@@ -162,7 +162,7 @@ if (!change || skipArchive) {
       `Branch: "${codeBranch}"`,
       `1. git switch "${codeBranch}" 2>/dev/null || git switch -c "${codeBranch}" origin/"${codeBranch}"`,
       `2. git pull origin "${codeBranch}" --ff-only 2>/dev/null || true`,
-      `3. Archive: node .claude/workflows/lib/solo-spec.js archive "${change}" -y 2>/dev/null || { TODAY=$(date +%Y-%m-%d); mkdir -p openspec/changes/archive; mv openspec/changes/"${change}" "openspec/changes/archive/$\{TODAY}-${change}"; }`,
+      `3. Archive: solo-spec archive "${change}" -y 2>/dev/null || { TODAY=$(date +%Y-%m-%d); mkdir -p openspec/changes/archive; mv openspec/changes/"${change}" "openspec/changes/archive/$\{TODAY}-${change}"; }`,
       `4. git add openspec/changes/archive/ && git commit -m "chore(${change}): archive completed change"`,
       `5. git push origin "${codeBranch}"`,
       `Return { archived: true, commitSha } on success.`,
