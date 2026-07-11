@@ -1,0 +1,7 @@
+name: core
+description: "In-memory bookmark store with substring search."
+toolchain: py
+depends_on: []
+interfaces:
+  provides: ["core::store"]
+  consumes: []

@@ -1,0 +1,7 @@
+name: integration
+description: "Integration workspace — wires core + api and runs E2E tests."
+toolchain: py
+depends_on: [core, api]
+interfaces:
+  provides: []
+  consumes: ["core::store", "api::cli"]

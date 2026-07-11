@@ -1,0 +1,4 @@
+.linkstash.json
+*.tmp
+__pycache__/
+.pytest_cache/
