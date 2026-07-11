@@ -6,7 +6,7 @@ description: |
   both FE (UI component bugs) and BE (logic/data/test bugs). Core pattern:
   understand → confirm with a failing test (Red) → fix to pass (Green).
   The test is both proof of understanding and a permanent regression guard.
-tags: [debug, fix, fe, be, collaboration, opsx, tdd]
+tags: [debug, fix, fe, be, collaboration, solo, tdd]
 ---
 
 # Debug & Fix — Collaborative Bug-Fixing Mode
@@ -43,7 +43,7 @@ manual test scenario that the human runs and reports pass/fail.
 ╔══════════════════════════════════════════════════════════════╗
 ║  LOOP: Report → Understand → Red test → Fix → Verify       ║
 ║                                                             ║
-║  1. HUMAN: /opsx:debug "what I see"                        ║
+║  1. HUMAN: /solo:debug "what I see"                        ║
 ║  2. AGENT: Investigates — reads code, runs gates,           ║
 ║            web searches, forms diagnosis                    ║
 ║  3. AGENT: Reports root cause + fix plan                    ║

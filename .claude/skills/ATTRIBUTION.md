@@ -5,10 +5,10 @@ The engineering-practice skills in this directory are **adapted from**
 a library of production-grade engineering skills for AI coding agents.
 
 Each skill keeps the upstream methodology and structure, generalized for use with
-the mzspec OpenSpec ship pipeline (the `/opsx:*` spec-first two-PR lifecycle,
-resolver-selected gates, and evidence under `openspec/changes/<name>/evidence/`).
+the solo OpenSpec ship pipeline (the `/solo:*` spec-first two-PR lifecycle,
+resolver-selected gates, and evidence under `.solo/spec/changes/<name>/evidence/`).
 Project-specific details (toolchains, hard-invariants) are read from the consuming
-repo's `mzspec.config.json` rather than hardcoded; where a skill shows concrete
+repo's `solo.yaml` (pipeline section) rather than hardcoded; where a skill shows concrete
 examples (e.g. `security-and-hardening`), those are the MeKnow reference set and
 should be swapped for your project's invariants.
 

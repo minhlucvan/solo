@@ -35,7 +35,7 @@ const COMPUTE = {
 const computed = await agent(
   [
     `Compute the next OpenSpec change name. Use Bash.`,
-    `Run: ls -1d openspec/changes/c[0-9]* 2>/dev/null | sed -E 's#.*/c([0-9]+).*#\\1#' | sort -n | tail -1`,
+    `Run: ls -1d .solo/spec/changes/c[0-9]* 2>/dev/null | sed -E 's#.*/c([0-9]+).*#\\1#' | sort -n | tail -1`,
     `Next ordinal = max + 1 (start at 1 if none). Zero-pad to 4 digits.`,
     `Slug: ${slug ? `"${slug}"` : `derive a kebab slug from the title "${title}" (<= 48 chars, lower-case, hyphens)`}.`,
     `Return { ok: true, change: "cNNNN-<slug>" }.`,
@@ -70,10 +70,10 @@ if (worktree) {
       `Create a persistent spec worktree for change "${changeName}". Use Bash.`,
       `The main checkout is at $(pwd). Create the worktree at ${worktreeDir} on a new branch "spec/${changeName}" based on "${base}".`,
       `Steps:`,
-      `1. Check the worktree doesn't already exist: test -d "${worktreeDir}" && test -f "${worktreeDir}/.claude/workflows/lib/openspec.js" → if yes, return { ok: true, worktreePath: "${worktreeDir}" } (reuse).`,
+      `1. Check the worktree doesn't already exist: test -d "${worktreeDir}" && test -f "${worktreeDir}/.claude/.solo-version" → if yes, return { ok: true, worktreePath: "${worktreeDir}" } (reuse).`,
       `2. Ensure tree is clean enough for worktree creation: git status --porcelain. Stash or commit any critical changes first.`,
       `3. Create the worktree: git worktree add -b "spec/${changeName}" "${worktreeDir}" "${base}" 2>&1.`,
-      `4. Verify: cd "${worktreeDir}" && git branch --show-current (should be "spec/${changeName}") && ls .claude/workflows/lib/openspec.js >/dev/null.`,
+      `4. Verify: cd "${worktreeDir}" && git branch --show-current (should be "spec/${changeName}") && ls .claude/.solo-version >/dev/null.`,
       `5. Report: ln -s "${worktreeDir}" .worktree-${changeName} 2>/dev/null || true (a convenience symlink from the main checkout to the worktree).`,
       `Return { ok:true, worktreePath:"${worktreeDir}" } on success.`,
     ].join('\n'),
@@ -102,14 +102,14 @@ const SCAFFOLD = {
 phase('Scaffold')
 const made = await agent(
   [
-    `Scaffold a new OpenSpec change from this request, then seed its proposal. Use Bash. Apply ${SKILL('openspec-propose')} for the numbering + scaffolding conventions.`,
+    `Scaffold a new OpenSpec change from this request, then seed its proposal. Use Bash. Apply ${SKILL('solo-propose')} for the numbering + scaffolding conventions.`,
     cwdNote,
     `Request (what to build): ${JSON.stringify(prompt || title)}`,
     title && title !== prompt ? `Human title: ${JSON.stringify(title)}` : '',
     `The change name is already computed: "${changeName}". Use this exact name.`,
-    `1. Create it: node .claude/workflows/lib/openspec.js new change "${changeName}".`,
-    `2. Seed proposal.md: get its path (node .claude/workflows/lib/openspec.js instructions proposal --change "${changeName}" --json) and write a proposal whose "## What" / "## Why" are grounded in the request above. Keep it faithful to the request; do NOT invent scope.`,
-    `2a. Optionally create ui.md: if the change has a visible user-facing surface (screens, components, forms, portals — check the request for keywords like "UI", "page", "screen", "component", "form", "frontend", or "portal"), create ui.md following the ui-design skill. Path: node .claude/workflows/lib/openspec.js instructions ui --change "${changeName}" --json. If no UI surface, skip it.`,
+    `1. Create it: solo-spec new change "${changeName}".`,
+    `2. Seed proposal.md: get its path (solo-spec instructions proposal --change "${changeName}" --json) and write a proposal whose "## What" / "## Why" are grounded in the request above. Keep it faithful to the request; do NOT invent scope.`,
+    `2a. Optionally create ui.md: if the change has a visible user-facing surface (screens, components, forms, portals — check the request for keywords like "UI", "page", "screen", "component", "form", "frontend", or "portal"), create ui.md following the ui-design skill. Path: solo-spec instructions ui --change "${changeName}" --json. If no UI surface, skip it.`,
     `Return ok, reason, change ("${changeName}"), proposalPath, uiPath.`,
   ].filter(Boolean).join('\n'),
   { schema: SCAFFOLD, label: 'propose-scaffold', phase: 'Scaffold', agentType: 'general-purpose' },
@@ -121,8 +121,8 @@ if (!made || !made.ok || !made.change) {
 
 const worktreePath = worktree ? worktreeDir : null
 const nextStep = worktreePath
-  ? `Scaffolded change ${made.change} in spec worktree at ${worktreePath}. To work on specs: cd ${worktreePath} && /opsx:spec ${made.change}. Main checkout stays on ${base}.`
-  : `Scaffolded change ${made.change}. Review/refine proposal.md, then run /opsx:spec ${made.change}.`
+  ? `Scaffolded change ${made.change} in spec worktree at ${worktreePath}. To work on specs: cd ${worktreePath} && /solo:spec ${made.change}. Main checkout stays on ${base}.`
+  : `Scaffolded change ${made.change}. Review/refine proposal.md, then run /solo:spec ${made.change}.`
 
 return {
   stage: 'done', ok: true, change: made.change, proposalPath: made.proposalPath || null,

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pipeline-driver',
   description:
-    'Adaptive, autonomous SDLC driver — the full mzspec flow with no human in the loop. In project mode it runs an adaptive front-end (Explore → Plan → Propose) that synthesizes a doc-grounded PROJECT_BRIEF + ROADMAP from docs/research + docs/engineering and scaffolds only the changes the roadmap still needs, then drives every change through the resumable pipeline (assess → draft → 6-axis spec review + revise → sync contract → plan → implement TDD → local code-review + revise merge gate → merge → regression). A Product-Owner acceptance gate reviews each shipped feature (and each completed milestone) — comparing delivered evidence against the product perspective / milestone exit gate — and feeds actionable feedback back into a bounded fix-forward loop. Dependency-aware, idempotent, budget-aware: re-running resumes where it left off, skips shipped changes, and defers changes whose upstreams have not shipped. A draft→review→revise quality gate is applied at every layer: brief, roadmap, proposal, spec, and code.',
+    'Adaptive, autonomous SDLC driver — the full solo flow with no human in the loop. In project mode it runs an adaptive front-end (Explore → Plan → Propose) that synthesizes a doc-grounded PROJECT_BRIEF + ROADMAP from docs/research + docs/engineering and scaffolds only the changes the roadmap still needs, then drives every change through the resumable pipeline (assess → draft → 6-axis spec review + revise → sync contract → plan → implement TDD → local code-review + revise merge gate → merge → regression). A Product-Owner acceptance gate reviews each shipped feature (and each completed milestone) — comparing delivered evidence against the product perspective / milestone exit gate — and feeds actionable feedback back into a bounded fix-forward loop. Dependency-aware, idempotent, budget-aware: re-running resumes where it left off, skips shipped changes, and defers changes whose upstreams have not shipped. A draft→review→revise quality gate is applied at every layer: brief, roadmap, proposal, spec, and code.',
   phases: [
     { title: 'Explore', detail: 'synthesize a doc-grounded PROJECT_BRIEF (product perspective + milestone exit gates), reviewed & revised' },
     { title: 'Plan', detail: 'author ROADMAP.md mapping milestone → capability → change → status → exit-gate, reviewed & revised' },
@@ -12,7 +12,7 @@ export const meta = {
     { title: 'Spec-review', detail: '6-axis spec review in parallel' },
     { title: 'Revise', detail: 'fix Blocker/Required spec findings, re-validate' },
     { title: 'Report', detail: 'write review/REVIEW.md + verdict' },
-    { title: 'Contract', detail: 'sync delta specs into canonical openspec/specs/ (contract on main)' },
+    { title: 'Contract', detail: 'sync delta specs into canonical .solo/spec/specs/ (contract on main)' },
     { title: 'Handoff', detail: 'ship-plan → a few test-first work units under .handoff/' },
     { title: 'Ship', detail: 'ship-code: per-unit Red→Green, resolver gates, local merge + archive' },
     { title: 'Code-revise', detail: 'local code-review + security audit gates the merge; auto-fix + re-ship' },
@@ -115,7 +115,7 @@ const PO = {
 }
 
 const BASE_AXES = [
-  { key: 'structure', title: 'Structure & validity', brief: 'node openspec validate --strict passes; Purpose + Requirements; SHALL/MUST; >=1 Scenario each; ADDED/MODIFIED/REMOVED/RENAMED format. Structural failures are Blockers.' },
+  { key: 'structure', title: 'Structure & validity', brief: 'node solo-spec validate --strict passes; Purpose + Requirements; SHALL/MUST; >=1 Scenario each; ADDED/MODIFIED/REMOVED/RENAMED format. Structural failures are Blockers.' },
   { key: 'clarity', title: 'Clarity & KISS', brief: 'one requirement = one behavior; plain-language bodies; specific requirement names.' },
   { key: 'testability', title: 'Testability', brief: 'every scenario decidable with concrete literals; definite WHEN/THEN; edge/negative scenarios.' },
   { key: 'minimality', title: 'Minimality & YAGNI', brief: 'only in-scope behavior; future options in design.md, not reqs; no requirement that changes no test.' },
@@ -189,8 +189,8 @@ async function authorDoc(name, ph, targetPath, draftPrompt, reviewBrief) {
 
 // ================================================================ ADAPTIVE FRONT-END (project/plan mode)
 async function projectStage() {
-  const BRIEF = 'openspec/PROJECT_BRIEF.md'
-  const ROADMAP = 'openspec/ROADMAP.md'
+  const BRIEF = '.solo/spec/PROJECT_BRIEF.md'
+  const ROADMAP = '.solo/spec/ROADMAP.md'
 
   // ---- EXPLORE: synthesize the product perspective from existing docs ----
   const briefExists = (await shell('brief-exists', 'Explore', `test -f ${BRIEF} && echo yes`))
@@ -210,7 +210,7 @@ async function projectStage() {
   // ---- PLAN: map milestones → capabilities → changes → status → exit-gate ----
   const draftRoadmap = [
     `Author a ROADMAP that bridges the PROJECT_BRIEF's milestones to the concrete OpenSpec change backlog. Use Bash to inspect real state; DOC-GROUNDED.`,
-    `Read ${BRIEF} and docs/engineering/03-poc-plan.md. Enumerate the backlog: active = ls -1d openspec/changes/c[0-9]*; shipped = ls -1d openspec/changes/archive/*-c[0-9]*.`,
+    `Read ${BRIEF} and docs/engineering/03-poc-plan.md. Enumerate the backlog: active = ls -1d .solo/spec/changes/c[0-9]*; shipped = ls -1d .solo/spec/changes/archive/*-c[0-9]*.`,
     `Write a markdown table with columns: Milestone (M0–M4) | Capability | Change id(s) | Status (shipped/active/MISSING) | Exit gate. One row per capability, grouped by milestone in order. A capability the brief/poc-plan calls for but no change covers ⇒ Status = MISSING.`,
     `End with "## Gaps" listing every MISSING capability as a one-line "what to build" grounded in the brief.`,
   ].join('\n')
@@ -247,17 +247,17 @@ async function assessChange(c) {
   return agent(
     [
       `Inspect the current state of OpenSpec change "${c}" so a resumable pipeline knows which phases are already done. Use Bash only (read-only). Return JSON.`,
-      `- exists: test -d openspec/changes/${c}.`,
-      `- archived: ls -d openspec/changes/archive/*-${c} 2>/dev/null | head -1 non-empty ⇒ true.`,
-      `- hasProposal: test -f openspec/changes/${c}/proposal.md.`,
-      `- hasDeltaSpecs: [ "$(find openspec/changes/${c}/specs -name spec.md 2>/dev/null | wc -l)" -gt 0 ].`,
-      `- capability: ls -1 openspec/changes/${c}/specs 2>/dev/null | head -1.`,
+      `- exists: test -d .solo/spec/changes/${c}.`,
+      `- archived: ls -d .solo/spec/changes/archive/*-${c} 2>/dev/null | head -1 non-empty ⇒ true.`,
+      `- hasProposal: test -f .solo/spec/changes/${c}/proposal.md.`,
+      `- hasDeltaSpecs: [ "$(find .solo/spec/changes/${c}/specs -name spec.md 2>/dev/null | wc -l)" -gt 0 ].`,
+      `- capability: ls -1 .solo/spec/changes/${c}/specs 2>/dev/null | head -1.`,
       `- milestone: read proposal.md and return the milestone tag it belongs to, matching M followed by a digit (e.g. "M0","M1","M1.5","M2","M3","M4"); "" if none stated.`,
-      `- specApproved: grep -qi "Verdict: *APPROVE" openspec/changes/${c}/review/REVIEW.md 2>/dev/null.`,
-      `- specMerged: for EVERY capability dir D in openspec/changes/${c}/specs/, canonical openspec/specs/D/spec.md must exist. All exist ⇒ true; no delta specs ⇒ false.`,
+      `- specApproved: grep -qi "Verdict: *APPROVE" .solo/spec/changes/${c}/review/REVIEW.md 2>/dev/null.`,
+      `- specMerged: for EVERY capability dir D in .solo/spec/changes/${c}/specs/, canonical .solo/spec/specs/D/spec.md must exist. All exist ⇒ true; no delta specs ⇒ false.`,
       `- handoffExists: test -f .handoff/${c}/plan.json.`,
-      `- tasksAllDone: in openspec/changes/${c}/tasks.md, true iff there is at least one checkbox task and NONE are open — i.e. grep -c "\\[ \\]" tasks.md is 0 AND grep -c "\\[x\\]" tasks.md is > 0. (An already-implemented change to finalize-by-archive.) If tasks.md has no "[ ]"/"[x]" checkboxes, false.`,
-      `- depsUnmet: read the "## Depends on" section of proposal.md. Extract change ids (c[0-9]{4}) ONLY from text BEFORE the first case-insensitive "unblock" (everything from "Unblocks" on is DOWNSTREAM — ignore it). For each upstream dep id D, MET iff ls -d openspec/changes/archive/*-D-* 2>/dev/null is non-empty. depsUnmet = upstream ids NOT met. No "## Depends on" ⇒ [].`,
+      `- tasksAllDone: in .solo/spec/changes/${c}/tasks.md, true iff there is at least one checkbox task and NONE are open — i.e. grep -c "\\[ \\]" tasks.md is 0 AND grep -c "\\[x\\]" tasks.md is > 0. (An already-implemented change to finalize-by-archive.) If tasks.md has no "[ ]"/"[x]" checkboxes, false.`,
+      `- depsUnmet: read the "## Depends on" section of proposal.md. Extract change ids (c[0-9]{4}) ONLY from text BEFORE the first case-insensitive "unblock" (everything from "Unblocks" on is DOWNSTREAM — ignore it). For each upstream dep id D, MET iff ls -d .solo/spec/changes/archive/*-D-* 2>/dev/null is non-empty. depsUnmet = upstream ids NOT met. No "## Depends on" ⇒ [].`,
       `Return { exists, archived, hasProposal, hasDeltaSpecs, specApproved, specMerged, handoffExists, capability, milestone, depsUnmet, notes }.`,
     ].join('\n'),
     { schema: ASSESS, label: `assess:${c}`, phase: 'Assess', agentType: 'general-purpose' },
@@ -273,14 +273,14 @@ async function specStage(c, label, st) {
     phase('Draft')
     const draft = await agent(
       [
-        `Draft OpenSpec artifacts for change "${c}". Use Bash + Write. Change root: openspec/changes/${c}/`,
+        `Draft OpenSpec artifacts for change "${c}". Use Bash + Write. Change root: .solo/spec/changes/${c}/`,
         `Read proposal.md first (What/Why + "## Depends on"). Then:`,
         dryRun ? `DRY RUN: report what would be drafted. Do NOT write.` : [
           `1. Derive a kebab capability name from the proposal.`,
           `2. design.md: architecture decisions, module boundaries, key interfaces/types, data flow (2-4 paragraphs).`,
           `3. tasks.md: 3-8 numbered tasks (task-N: description). Keep any existing "## Depends on".`,
           `4. specs/<capability>/spec.md: "## ADDED Requirements", each Requirement SHALL/MUST with >=1 "#### Scenario:" using concrete WHEN/THEN literals.`,
-          `5. node .claude/workflows/lib/openspec.js validate "${c}" --strict --no-interactive`,
+          `5. solo-spec validate "${c}" --strict --no-interactive`,
         ].join('\n'),
         `Return { change, designDrafted, tasksDrafted, specsDrafted, specPaths, capability, validateStatus }.`,
       ].filter(Boolean).join('\n'),
@@ -294,7 +294,7 @@ async function specStage(c, label, st) {
 
   if (st.specApproved) { log(`${label}: spec already APPROVE — skipping review`); return { verdict: 'approve', revisions: 0, lastValidate: true, capability, specPaths, openCount: 0 } }
 
-  const CONTEXT = `Change "${c}". Artifacts: proposal openspec/changes/${c}/proposal.md, design .../design.md, tasks .../tasks.md, delta specs under openspec/changes/${c}/specs/`
+  const CONTEXT = `Change "${c}". Artifacts: proposal .solo/spec/changes/${c}/proposal.md, design .../design.md, tasks .../tasks.md, delta specs under .solo/spec/changes/${c}/specs/`
   const AXES = /ui|screen|visual|component|portal|form/.test(capability) ? [...BASE_AXES, UX_AXIS] : BASE_AXES
   // Scratchpad: the bulky per-axis findings live on disk (one JSON file per axis), NOT in the
   // orchestrator's context. Critics write them, revise/report READ the folder. The pipeline's
@@ -338,7 +338,7 @@ async function specStage(c, label, st) {
           `1. Read every "${padDir}/*.json" — each is an array of findings for one axis.`,
           `2. Fix EVERY Blocker/Required finding by editing ONLY the change artifacts (proposal/design/tasks/specs). Leave Nit/FYI unless trivial.`,
           `3. Rewrite each "${padDir}/<axis>.json" to keep only the findings that REMAIN unresolved.`,
-          `4. node .claude/workflows/lib/openspec.js validate "${c}" --strict --no-interactive`,
+          `4. solo-spec validate "${c}" --strict --no-interactive`,
           `Return { applied, validatePass, remainingOpen (# Blocker+Required still open across all axis files), notes }.`,
         ].join('\n'),
         { schema: REVISE_SUMMARY, label: `revise:${revisions}:${c}`, phase: 'Revise', agentType: 'general-purpose' },
@@ -356,7 +356,7 @@ async function specStage(c, label, st) {
   const verdict = openCount === 0 ? 'approve' : 'revise'
   await agent(
     [
-      `Write the spec-review report to "openspec/changes/${c}/review/REVIEW.md". Use Bash/Write (mkdir -p the review dir).`,
+      `Write the spec-review report to ".solo/spec/changes/${c}/review/REVIEW.md". Use Bash/Write (mkdir -p the review dir).`,
       `Read the per-axis findings under "${padDir}/*.json" for the detail (each is a JSON array; the file basename is the axis).`,
       `Header: "# Spec review — ${c} (${date})" then "Verdict: ${verdict.toUpperCase()}", axes (${AXES.map((a) => a.title).join('; ')}), revisions (${revisions}), validate: ${lastValidate ? 'pass' : 'NOT passing'}.`,
       `Then "## Findings": one bullet per finding as "- **<severity>** _(<axis>)_ <location> — <problem> → <suggestion>", grouped by axis. If no findings remain across all files, write "_Clean._".`,
@@ -373,11 +373,11 @@ async function syncContract(c, label) {
   phase('Contract')
   const res = await agent(
     [
-      `Make change "${c}"'s contract law by merging its delta specs into the canonical spec tree. You are on "${base}". Use Bash + ${SKILL('openspec-sync-specs')}.`,
-      `1. For EACH capability dir D under openspec/changes/${c}/specs/, merge D/spec.md into openspec/specs/D/spec.md (create with Purpose + Requirements if missing; else apply ADDED/MODIFIED/REMOVED/RENAMED). Idempotent.`,
-      `2. node .claude/workflows/lib/openspec.js validate "${c}" --strict --no-interactive (must pass).`,
-      `3. Commit only if staged: git add openspec/specs && (git diff --cached --quiet || git commit -m "spec(${c}): sync contract to canonical [ship: skip ci]" --no-verify).`,
-      `Return { ok: true } iff every canonical openspec/specs/<cap>/spec.md for this change exists and validate passed; else { ok: false, notes }.`,
+      `Make change "${c}"'s contract law by merging its delta specs into the canonical spec tree. You are on "${base}". Use Bash + ${SKILL('solo-sync-specs')}.`,
+      `1. For EACH capability dir D under .solo/spec/changes/${c}/specs/, merge D/spec.md into .solo/spec/specs/D/spec.md (create with Purpose + Requirements if missing; else apply ADDED/MODIFIED/REMOVED/RENAMED). Idempotent.`,
+      `2. solo-spec validate "${c}" --strict --no-interactive (must pass).`,
+      `3. Commit only if staged: git add .solo/spec/specs && (git diff --cached --quiet || git commit -m "spec(${c}): sync contract to canonical [ship: skip ci]" --no-verify).`,
+      `Return { ok: true } iff every canonical .solo/spec/specs/<cap>/spec.md for this change exists and validate passed; else { ok: false, notes }.`,
     ].join('\n'),
     { schema: OK, label: `contract:${c}`, phase: 'Contract', agentType: 'general-purpose' },
   )
@@ -391,9 +391,9 @@ async function archiveChange(c, label) {
     [
       `Change "${c}" is already implemented (all tasks.md items are done) and its code is on branch "${base}". Finalize it by archiving — do NOT re-implement. Use Bash.`,
       `1. Verify the whole app is green: bash scripts/ci-free-gates.sh 2>&1 | tail -15 — every gate must pass. If any fails, STOP and return { ok: false, notes: "<failing gate>" }.`,
-      `2. Archive: node .claude/workflows/lib/openspec.js archive "${c}" -y 2>&1 (moves openspec/changes/${c} → openspec/changes/archive/YYYY-MM-DD-${c}).`,
+      `2. Archive: solo-spec archive "${c}" -y 2>&1 (moves .solo/spec/changes/${c} → .solo/spec/changes/archive/YYYY-MM-DD-${c}).`,
       `3. Commit: git add -A && (git diff --cached --quiet || git commit -m "chore(${c}): archive already-implemented change [ship: skip ci]" --no-verify).`,
-      `Return { ok: true } iff gates pass AND openspec/changes/archive/*-${c} now exists; else { ok: false, notes }.`,
+      `Return { ok: true } iff gates pass AND .solo/spec/changes/archive/*-${c} now exists; else { ok: false, notes }.`,
     ].join('\n'),
     { schema: OK, label: `archive:${c}`, phase: 'Ship', agentType: 'general-purpose' },
   )
@@ -479,7 +479,7 @@ async function shipStage(c, label, st) {
       `You are on git branch "feat/${c}". ship-code keeps failing at stage="${lastStage}"${lastReason ? ` (reason: ${lastReason})` : ''} with the SAME failure — incremental patching is NOT working. CHANGE STRATEGY: rewrite the offending code from scratch so it satisfies the SPEC and its TESTS; stop patching the existing implementation.`,
       `Apply skills: ${SKILL('code-review-and-quality')}, ${SKILL('debugging-and-error-recovery')}, ${SKILL('test-driven-development')}.`,
       `1. Locate the failure: bash scripts/ci-free-gates.sh 2>&1 | tail -80; git --no-pager diff ${base}...HEAD --stat.`,
-      `2. Read the source of truth: the delta spec under openspec/changes/${c}/specs/**/spec.md (or the archived copy) AND the failing tests. The spec + tests are authoritative; the current implementation is NOT — do not assume it is close.`,
+      `2. Read the source of truth: the delta spec under .solo/spec/changes/${c}/specs/**/spec.md (or the archived copy) AND the failing tests. The spec + tests are authoritative; the current implementation is NOT — do not assume it is close.`,
       `3. Rewrite the offending function(s)/module(s) so behavior matches the spec exactly at the asserted edge cases. Implement the REAL behavior — never special-case a value just to make a test pass. Watch the classic traps: returning a real value where the spec requires NaN/None on insufficient data; applying a scaling/normalization factor the spec never authorized; comparing across ALL history where the spec compares only the latest value; using simple returns where the spec requires log-returns.`,
       `4. Re-run until green: bash scripts/ci-free-gates.sh.`,
       `5. Commit only if dirty: git add -A && git commit -m "fix(${c}): rewrite to satisfy spec after stalled review [ship: skip ci]" --no-verify.`,
@@ -519,10 +519,10 @@ async function poAccept(c, label) {
     const po = await agent(
       [
         `Act as the PRODUCT OWNER doing an acceptance review of the shipped feature "${c}". Compare DELIVERED EVIDENCE against the PRODUCT PERSPECTIVE and return a verdict + actionable feedback. Use Bash (read-only).`,
-        `PRODUCT PERSPECTIVE (what this had to achieve): read openspec/changes/archive/*-${c}/proposal.md ("## What"/"## Why") and its delta spec scenarios under openspec/changes/archive/*-${c}/specs/. Cross-check openspec/PROJECT_BRIEF.md (Non-negotiables + Product perspective) if it exists.`,
+        `PRODUCT PERSPECTIVE (what this had to achieve): read .solo/spec/changes/archive/*-${c}/proposal.md ("## What"/"## Why") and its delta spec scenarios under .solo/spec/changes/archive/*-${c}/specs/. Cross-check .solo/spec/PROJECT_BRIEF.md (Non-negotiables + Product perspective) if it exists.`,
         `EVIDENCE:`,
         `- What shipped: git --no-pager log --oneline -6; git --no-pager show --stat HEAD | head -50.`,
-        `- Tests really exercise the behavior (not trivial): inspect the added tests; read openspec/changes/archive/*-${c}/evidence/ if present.`,
+        `- Tests really exercise the behavior (not trivial): inspect the added tests; read .solo/spec/changes/archive/*-${c}/evidence/ if present.`,
         `- App is green: bash scripts/ci-free-gates.sh 2>&1 | tail -10.`,
         `JUDGE: does the delivered work satisfy the proposal's What/Why and the spec scenarios, honoring the non-negotiables (esp. point-in-time / no leakage)? Is the evidence real? Any product gap or missing acceptance criterion?`,
         `Return verdict: "accept" (meets the perspective), "revise" (fixable gap — give concrete feedback), or "reject" (fundamental miss). feedback = concrete, actionable items.`,
@@ -558,8 +558,8 @@ async function milestoneExitGate(m) {
   const res = await agent(
     [
       `Act as the PRODUCT OWNER performing the go/no-go EXIT-GATE review for milestone "${m}" of this project. Use Bash (read-only + you MAY run evals/tests).`,
-      `The exit gate (the "goal") is in docs/engineering/03-poc-plan.md §2 and mirrored in openspec/PROJECT_BRIEF.md — read the ${m} row and its Exit gate.`,
-      `Gather evidence: which of ${m}'s changes are archived (ls openspec/changes/archive); the relevant tests/evals for the gate; run them if runnable (bash scripts/ci-free-gates.sh; any eval/scorecard CLI the milestone introduced).`,
+      `The exit gate (the "goal") is in docs/engineering/03-poc-plan.md §2 and mirrored in .solo/spec/PROJECT_BRIEF.md — read the ${m} row and its Exit gate.`,
+      `Gather evidence: which of ${m}'s changes are archived (ls .solo/spec/changes/archive); the relevant tests/evals for the gate; run them if runnable (bash scripts/ci-free-gates.sh; any eval/scorecard CLI the milestone introduced).`,
       `DECIDE: "accept" (exit-gate evidence demonstrably holds — e.g. metric beats baseline out-of-sample; PIT tests + leak canary bite), "revise" (verifiable but NOT met — give concrete feedback), or "not-verifiable" (the harness/data to check this gate does not exist yet — advisory, pipeline continues).`,
       `Return { verdict, feedback, evidence, notes }.`,
     ].join('\n'),
@@ -633,7 +633,7 @@ if (!dryRun) {
   await shell('heal', 'Discover',
     `git merge --abort 2>/dev/null; git rebase --abort 2>/dev/null; git checkout ${base} 2>/dev/null; ` +
     `git for-each-ref --format='%(refname:short)' refs/heads/feat 2>/dev/null | while read b; do ` +
-    `c=$(echo "$b" | sed 's#^feat/##'); if ls -d openspec/changes/archive/*-"$c" >/dev/null 2>&1; then git branch -D "$b" 2>/dev/null; fi; done; ` +
+    `c=$(echo "$b" | sed 's#^feat/##'); if ls -d .solo/spec/changes/archive/*-"$c" >/dev/null 2>&1; then git branch -D "$b" 2>/dev/null; fi; done; ` +
     `echo "healed → on $(git branch --show-current 2>/dev/null)"`)
 }
 
@@ -641,7 +641,7 @@ if (!dryRun) {
 let frontEnd = { newChanges: [] }
 if (projectMode && !change) {
   frontEnd = await projectStage()
-  await shell('commit-frontend', 'Plan', `git add openspec/PROJECT_BRIEF.md openspec/ROADMAP.md openspec/changes 2>/dev/null; (git diff --cached --quiet || git commit -m "docs(pipeline): refresh project brief + roadmap [ship: skip ci]" --no-verify); echo done`)
+  await shell('commit-frontend', 'Plan', `git add .solo/spec/PROJECT_BRIEF.md .solo/spec/ROADMAP.md .solo/spec/changes 2>/dev/null; (git diff --cached --quiet || git commit -m "docs(pipeline): refresh project brief + roadmap [ship: skip ci]" --no-verify); echo done`)
   if (mode === 'plan') {
     return { stage: 'plan-complete', ok: true, mode, newChanges: frontEnd.newChanges,
       nextStep: `Brief + roadmap authored; ${frontEnd.newChanges.length} new change(s) scaffolded. Re-run with mode:"project" to ship the backlog with PO gates.` }
@@ -654,11 +654,11 @@ if (change) {
 } else {
   phase('Discover')
   const disc = await agent(
-    `List all active OpenSpec changes (exclude archive), ascending numeric order. Bash: ls -1d openspec/changes/c[0-9]* 2>/dev/null | sed 's|openspec/changes/||' | sort\nReturn { changes: [...strings] }.`,
+    `List all active OpenSpec changes (exclude archive), ascending numeric order. Bash: ls -1d .solo/spec/changes/c[0-9]* 2>/dev/null | sed 's|.solo/spec/changes/||' | sort\nReturn { changes: [...strings] }.`,
     { schema: { type: 'object', additionalProperties: false, required: ['changes'], properties: { changes: { type: 'array', items: { type: 'string' } } } }, label: 'discover-changes', phase: 'Discover', agentType: 'general-purpose' },
   )
   let all = (disc && disc.changes) || []
-  if (!all.length) throw new Error('No active changes found under openspec/changes/')
+  if (!all.length) throw new Error('No active changes found under .solo/spec/changes/')
   if (startFrom) { const i = all.indexOf(startFrom); if (i < 0) throw new Error(`startFrom "${startFrom}" not found`); all = all.slice(i) }
   if (all.length > maxChanges) all = all.slice(0, maxChanges)
   TOTAL = all.length
@@ -701,7 +701,7 @@ if (change) {
   if (autoPropose && (mode === 'full' || mode === 'project') && !dryRun && !reserveHit() && !HALTED && FAILED === 0 && DEFERRED === 0) {
     phase('Propose-next')
     const idea = await agent(
-      `The known OpenSpec backlog is fully shipped. Decide whether NEW changes are warranted toward the project goal${goal ? `: ${goal}` : ' (read README.md, openspec/PROJECT_BRIEF.md, openspec/ROADMAP.md, openspec/specs/)'}. Identify concrete, valuable, in-scope gaps — do NOT invent scope. Propose up to ${maxNewProposals} new changes as one-line "what to build"; none if the app is complete.\nReturn { proposals: [ ... ] }.`,
+      `The known OpenSpec backlog is fully shipped. Decide whether NEW changes are warranted toward the project goal${goal ? `: ${goal}` : ' (read README.md, .solo/spec/PROJECT_BRIEF.md, .solo/spec/ROADMAP.md, .solo/spec/specs/)'}. Identify concrete, valuable, in-scope gaps — do NOT invent scope. Propose up to ${maxNewProposals} new changes as one-line "what to build"; none if the app is complete.\nReturn { proposals: [ ... ] }.`,
       { schema: { type: 'object', additionalProperties: false, required: ['proposals'], properties: { proposals: { type: 'array', items: { type: 'string' } } } }, label: 'ideate-next', phase: 'Propose-next', agentType: 'general-purpose' },
     )
     const proposals = (idea && idea.proposals) || []

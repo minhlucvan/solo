@@ -244,9 +244,9 @@ def count_cmd(
     module_dir: str = typer.Argument(".", help="Module directory"),
 ):
     p = Path(module_dir)
-    archive_dir = p / "openspec" / "changes" / "archive"
+    archive_dir = p / ".solo" / "spec" / "changes" / "archive"
     shipped = len(list(archive_dir.iterdir())) if archive_dir.is_dir() else 0
-    changes_dir = p / "openspec" / "changes"
+    changes_dir = p / ".solo" / "spec" / "changes"
     pending = 0
     if changes_dir.is_dir():
         pending = len([c for c in changes_dir.iterdir() if c.is_dir() and c.name.startswith("c")])
@@ -260,3 +260,47 @@ def count_cmd(
 
 def count(args: list[str] | None = None) -> None:
     count_app(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-spec  —  Spec-contract CLI (native OpenSpec implementation)
+# ---------------------------------------------------------------------------
+
+
+def spec(args: list[str] | None = None) -> None:
+    from solo.spec import main
+
+    main(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-gate  —  Per-toolchain gate resolver (native, config-optional)
+# ---------------------------------------------------------------------------
+
+
+def gate(args: list[str] | None = None) -> None:
+    from solo.gate import main
+
+    main(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-template  —  Task-planning template manager
+# ---------------------------------------------------------------------------
+
+
+def template(args: list[str] | None = None) -> None:
+    from solo.templates import main
+
+    main(args)
+
+
+# ---------------------------------------------------------------------------
+# solo-tags  —  Deterministic tag-driven skill/hook resolution
+# ---------------------------------------------------------------------------
+
+
+def tags(args: list[str] | None = None) -> None:
+    from solo.tags import main
+
+    main(args)

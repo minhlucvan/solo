@@ -9,7 +9,7 @@ feedback loop to arrive at a shared visual understanding.
   HUMAN                    AGENT                    BROWSER
   ─────                    ─────                    ──────
     │                        │                        │
-    │  /opsx:concept         │                        │
+    │  /solo:concept         │                        │
     │──────────────────────▶│                        │
     │                        │  Create .concepts/<n>/  │
     │                        │    ├ template.html     │

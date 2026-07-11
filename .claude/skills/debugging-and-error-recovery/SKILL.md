@@ -188,7 +188,7 @@ bash benchmarks/ci-free-gates.sh
 bash benchmarks/gates/citation-accuracy-gte.sh 0.95   # LLM tier — run when answer paths change
 
 # Always
-openspec validate "<change>" --strict
+solo-spec validate "<change>" --strict
 ```
 
 ## Error-Specific Patterns
@@ -330,9 +330,9 @@ This is the same principle behind the **server-side ACL** and **citations-mandat
 ## Project notes
 
 - **Spec-driven first.** If the bug reveals a behavior gap rather than a typo, the
-  fix is a spec change, not a hotfix. Capture it with `/opsx:propose`, merge the
-  contract via `/opsx:spec` → `/opsx:spec-pr`, implement via `/opsx:ship`
-  (ship-plan → ship-code), then `/opsx:archive`. The `/opsx:ship` pipeline runs the
+  fix is a spec change, not a hotfix. Capture it with `/solo:propose`, merge the
+  contract via `/solo:spec` → `/solo:spec-pr`, implement via `/solo:implement`
+  (ship-plan → ship-code), then `/solo:archive`. The `/solo:implement` pipeline runs the
   resolver gates as its verify step — keep the tree green so it doesn't stall.
 - **Bug-prone invariants live here** — restore them rather than patch symptoms:
   `tenant_id` on every table/query/cache key (cross-tenant joins are bugs); citations
@@ -360,4 +360,4 @@ After fixing a bug:
 - [ ] The owning toolchain's tests pass — and the relevant DB-dependent tests actually ran (`TEST_DATABASE_URL` + pgvector present)
 - [ ] Lint/typecheck succeed (`ruff` + `pyright`, or `go vet`, or `pnpm typecheck`/`lint`)
 - [ ] No secrets or cross-tenant content left in added logging
-- [ ] The original bug scenario is verified end-to-end; `openspec validate "<change>" --strict` passes
+- [ ] The original bug scenario is verified end-to-end; `solo-spec validate "<change>" --strict` passes

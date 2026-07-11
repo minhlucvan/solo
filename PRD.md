@@ -168,7 +168,7 @@ The multi-module engine is Solo's key architectural innovation. It enables **N m
 1. **DECOMPOSE** identifies modules and writes interface contracts to `docs/interfaces/`
 2. **Each module** gets its own directory under `modules/<name>/` with:
    - Its own `.solo/state.json` (independent lifecycle)
-   - Its own `openspec/` tree (independent specs and changes)
+   - Its own `.solo/spec/` tree (independent specs and changes)
    - Its own `docs/interfaces/` (stubs for dependent modules)
 3. **Modules develop in parallel** — `solo-develop.js` dispatches to each module directory
 4. **No cross-module code references** — modules import only stubs, never each other's code
@@ -200,7 +200,7 @@ REVISE (auto-fix loop, max 2 rounds)
 REPORT → REVIEW.md verdict: APPROVE or REVISE
   │
   ▼
-CONTRACT → delta specs synced to canonical openspec/specs/
+CONTRACT → delta specs synced to canonical .solo/spec/specs/
   │
   ▼
 HANDOFF → .handoff/ with test-first work units
@@ -215,7 +215,7 @@ CODE REVIEW (parallel reviewers + security)
 MERGE → main
   │
   ▼
-ARCHIVE → openspec/changes/archive/ with evidence bundle
+ARCHIVE → .solo/spec/changes/archive/ with evidence bundle
   │
   ▼
 PO-GATE → user accepts or sends feedback
@@ -231,7 +231,7 @@ Solo leverages 22+ composable skills that provide domain knowledge to agents. Sk
 
 | Category | Skills |
 |---|---|
-| **Specification** | spec-driven-development, spec-review-and-quality, openspec-propose, openspec-sync-specs |
+| **Specification** | spec-driven-development, spec-review-and-quality, solo-propose, solo-sync-specs |
 | **Implementation** | test-driven-development, incremental-implementation, code-simplification |
 | **Quality** | code-review-and-quality, security-and-hardening, debugging-and-error-recovery, debug-and-fix |
 | **Process** | git-workflow-and-versioning, documentation-and-adrs, ci-cd-and-automation, planning-and-task-breakdown |
@@ -294,7 +294,7 @@ When the user provides feedback:
 | Research verifiability | RESEARCH | Adversarial verification | 1 re-run | User corrects direction |
 | Brief quality | ARCHITECT | AI reviewer | 3 revisions | User revises |
 | Roadmap coverage | DECOMPOSE | AI reviewer | — | User adds missing items |
-| Spec validity | DEVELOP | `openspec validate --strict` | Fix structural | Escalate |
+| Spec validity | DEVELOP | `solo-spec validate --strict` | Fix structural | Escalate |
 | 6-axis spec review | DEVELOP | Parallel AI critics | 2 revisions | Escalate on stall |
 | Test-first discipline | DEVELOP | Handoff validation | — | Block |
 | Red-Green | DEVELOP | Test execution | 3 attempts | Rewrite strategy |
@@ -461,7 +461,7 @@ collaboration:
 | Term | Definition |
 |---|---|
 | **Solo** | The autonomous SDLC framework |
-| **Module** | An isolated sub-project with its own `.solo/` state and `openspec/` tree |
+| **Module** | An isolated sub-project with its own `.solo/` state and `.solo/spec/` tree |
 | **Interface contract** | A markdown spec defining what a module provides and consumes |
 | **Stub** | A lightweight fake of a module, auto-generated from its interface spec |
 | **OpenSpec** | A spec-first development system with 6-axis review |
@@ -471,4 +471,4 @@ collaboration:
 | **Phase** | A stage in the Solo lifecycle (research, architect, develop, etc.) |
 | **State file** | `.solo/state.json` — persists lifecycle state for checkpoint/resume |
 | **Workflow** | A `.js` script running on Claude Code's Workflow tool |
-| **Canonical spec** | The merged, authoritative spec in `openspec/specs/` |
+| **Canonical spec** | The merged, authoritative spec in `.solo/spec/specs/` |

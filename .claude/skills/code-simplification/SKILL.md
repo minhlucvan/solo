@@ -12,7 +12,7 @@ tags: []
 
 Simplify code by reducing complexity while preserving exact behavior. The goal is not fewer lines — it's code that is easier to read, understand, modify, and debug. Every simplification must pass a simple test: "Would a new team member understand this faster than the original?"
 
-This is a polyglot repo. Every simplification must keep the **resolver-selected gates** green for the touched toolchain (Python: ruff/pyright/pytest; Go: go vet / test -race; TS: pnpm typecheck/lint/test) — the gate resolver (`.claude/workflows/lib/gate-resolver.js`) picks them by package — and respect the repo's hard invariants.
+This is a polyglot repo. Every simplification must keep the **resolver-selected gates** green for the touched toolchain (Python: ruff/pyright/pytest; Go: go vet / test -race; TS: pnpm typecheck/lint/test) — the gate resolver (`solo-gate`) picks them by package — and respect the repo's hard invariants.
 
 ## When to Use
 
@@ -50,7 +50,7 @@ ASK BEFORE EVERY CHANGE:
 Simplification means making code more consistent with the codebase, not imposing external preferences. Before simplifying:
 
 ```
-1. Read openspec/project.md and the relevant openspec/specs/<capability>/spec.md
+1. Read .solo/spec/project.md and the relevant .solo/spec/specs/<capability>/spec.md
    (and the docs/design/NNNN-*.md rationale it links)
 2. Study how neighboring code handles similar patterns
 3. Match the project's style for:
@@ -133,7 +133,7 @@ BEFORE SIMPLIFYING, ANSWER:
   the original context?
 ```
 
-If you can't answer these, you're not ready to simplify. Read more context first. The `openspec/project.md` "Hard invariants" list is a catalog of fences that look removable but aren't.
+If you can't answer these, you're not ready to simplify. Read more context first. The `.solo/spec/project.md` "Hard invariants" list is a catalog of fences that look removable but aren't.
 
 ### Step 2: Identify Simplification Opportunities
 
@@ -291,7 +291,7 @@ function ok(s: string): boolean { return s.length > 0; }
 | "I'll just quickly simplify this unrelated code too" | Unscoped simplification creates noisy diffs and risks regressions. Stay focused (see `incremental-implementation`). |
 | "The types make it self-documenting" | Types document structure, not intent. A well-named function explains *why* better than a signature explains *what*. |
 | "This abstraction might be useful later" | Don't preserve speculative abstractions. If it's unused now, remove it and re-add when needed — unless it's a documented invariant fence (MCP boundary, BotPolicy interpreter). |
-| "The original author must have had a reason" | Maybe. Check git blame and the openspec change + docs/design rationale — apply Chesterton's Fence. The `openspec/project.md` invariants list is the catalog of real reasons. |
+| "The original author must have had a reason" | Maybe. Check git blame and the openspec change + docs/design rationale — apply Chesterton's Fence. The `.solo/spec/project.md` invariants list is the catalog of real reasons. |
 | "I'll refactor while adding this feature" | Separate refactoring from feature work. Mixed changes are harder to review, revert, and read in history. |
 
 ## Red Flags
@@ -318,21 +318,21 @@ After completing a simplification pass:
 - [ ] Benchmark gates green if a py/bench path changed: `bash benchmarks/ci-free-gates.sh`
 - [ ] Each simplification is a reviewable, incremental change
 - [ ] The diff is clean — no unrelated changes mixed in
-- [ ] Simplified code follows project conventions (checked against `openspec/project.md` and the relevant `openspec/specs/`)
+- [ ] Simplified code follows project conventions (checked against `.solo/spec/project.md` and the relevant `.solo/spec/specs/`)
 - [ ] No error handling or error wrapping was removed or weakened
 - [ ] No invariant fence was torn down (tenant_id everywhere, server-side ACL, citations-mandatory, temperature==0, append-only versions, MCP boundary, no LangChain)
 - [ ] No dead code left behind (unused imports/vars — ruff/go vet/eslint confirm)
 - [ ] A teammate or review agent would approve the change as a net improvement
 
-**Note:** A unit lives in exactly one toolchain (py/go/ts); run that toolchain's gates. If a simplification touches a migration or DB-backed path, bring up the dependencies and run the migration/coverage gate — a green unit test on a stubbed store is not proof you preserved DB behavior. `openspec validate "<change>" --strict` always applies.
+**Note:** A unit lives in exactly one toolchain (py/go/ts); run that toolchain's gates. If a simplification touches a migration or DB-backed path, bring up the dependencies and run the migration/coverage gate — a green unit test on a stubbed store is not proof you preserved DB behavior. `solo-spec validate "<change>" --strict` always applies.
 
 ## MeKnow notes
 
 - **OpenSpec lifecycle.** A pure simplification rarely needs a new spec, but if it
-  changes observable behavior it does — route it through `/opsx:propose` →
-  `/opsx:spec` → `/opsx:spec-pr` → `/opsx:ship` → `/opsx:archive`, and never let a
-  "simplification" silently alter a baselined spec under `openspec/specs/`. Keep
-  refactor commits out of feature/`/opsx:ship` change sets; ship them on their own.
+  changes observable behavior it does — route it through `/solo:propose` →
+  `/solo:spec` → `/solo:spec-pr` → `/solo:implement` → `/solo:archive`, and never let a
+  "simplification" silently alter a baselined spec under `.solo/spec/specs/`. Keep
+  refactor commits out of feature/`/solo:implement` change sets; ship them on their own.
   All OpenSpec work happens inside this `platform/` submodule.
 - **Invariant fences (do not simplify away):** `tenant_id` on every table/query/cache
   key/log line (no cross-tenant joins); ACL enforced **server-side** in `retrieve_kb`
@@ -344,7 +344,7 @@ After completing a simplification pass:
   not code (and a new engine capability is a registry row, not an interpreter branch).
 - **Verify with the repo's tooling:** the gate resolver picks per-toolchain gates
   (Python: ruff/pyright/pytest; Go: go vet / test -race; TS: pnpm typecheck/lint/test),
-  plus `bash benchmarks/ci-free-gates.sh` and `openspec validate "<change>" --strict`.
+  plus `bash benchmarks/ci-free-gates.sh` and `solo-spec validate "<change>" --strict`.
   The LLM-tier benchmark gates (faithfulness >= 0.85, citation accuracy >= 0.95, p95
   latency <= 12s, tenant isolation) are the product's real contract. Pair with
   `test-driven-development` (a refactor that needs test edits changed behavior) and

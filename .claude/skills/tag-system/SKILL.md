@@ -62,14 +62,14 @@ In `tasks.md`, annotate each task with its tags:
 ## Task [4]: Setup CI pipeline  (tags: infra)
 ```
 
-If a task has no explicit tags, the system infers them from the file paths in its "Files likely touched" section, using project-specific tag→path mappings from `mzspec.config.json`.
+If a task has no explicit tags, the system infers them from the file paths in its "Files likely touched" section, using project-specific tag→path mappings from `solo.yaml` (pipeline section).
 
 ### Tagging Guidelines
 
 - **Be specific** — a task that touches both UI and backend should list both: `(tags: ui, backend)`
 - **Don't over-tag** — `(tags: ui, frontend)` is redundant since `ui` implies frontend. Pick the most descriptive.
 - **Default for unspecified** — if unsure, omit tags. The unit will still get universal skills.
-- **Per-project tags** — projects can define custom tags in `mzspec.config.json` → `tags.categories`
+- **Per-project tags** — projects can define custom tags in `solo.yaml` (pipeline section) → `tags.categories`
 
 ## How Skills Declare Tags
 
@@ -101,7 +101,7 @@ tags: [ui]
 
 ## How the Tag Resolver Works
 
-The `tag-resolver.js` module (`lib/tag-resolver.js`) uses simple set logic:
+The `solo-tags` CLI (`solo/tags.py`) uses simple set logic:
 
 1. **SKILL.md with no `tags` field** → always returned (universal)
 2. **SKILL.md with `tags: [ui, frontend]`** → only returned when the unit has BOTH `ui` AND `frontend` tags
@@ -140,7 +140,7 @@ If a unit covers tasks ["1", "3"], where task 1 has tags `[ui, auth]` and task 3
 
 ## Custom Project Tags
 
-Projects can extend the tag taxonomy in `mzspec.config.json`:
+Projects can extend the tag taxonomy in `solo.yaml` (pipeline section):
 
 ```json
 {

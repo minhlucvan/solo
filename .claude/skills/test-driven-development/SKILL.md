@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Drives development with tests (polyglot + OpenSpec). Use when implementing any logic, fixing any bug, or changing any behavior. Use when you need to prove that code works, when a bug report arrives, or when you're about to modify existing functionality. Red-Green-Refactor with language-appropriate tests, the resolver-selected gates, and the `/opsx:ship` Test(Red) phase. Project specifics (test commands, file patterns, fixtures, invariants) come from `mzspec.config.json` and the project's `tdd` template.
+description: Drives development with tests (polyglot + OpenSpec). Use when implementing any logic, fixing any bug, or changing any behavior. Use when you need to prove that code works, when a bug report arrives, or when you're about to modify existing functionality. Red-Green-Refactor with language-appropriate tests, the resolver-selected gates, and the `/solo:implement` Test(Red) phase. Project specifics (test commands, file patterns, fixtures, invariants) come from `solo.yaml` (pipeline section) and the project's `tdd` template.
 tags: [test]
 ---
 
@@ -84,9 +84,9 @@ With the test green, improve the code without changing behavior:
 Then confirm the **resolver-selected gates** are still green. Get the exact commands for the files you touched from the gate resolver — don't hand-type or guess them:
 
 ```bash
-git diff --name-only <base>...HEAD | node .claude/workflows/lib/gate-resolver.js --stdin
-# → prints the exact per-toolchain gate commands (lint/type/test) from mzspec.config.json,
-#   plus any project gates and `openspec validate "<change>" --strict`. Run each; each must exit 0.
+git diff --name-only <base>...HEAD | solo-gate --stdin
+# → prints the exact per-toolchain gate commands (lint/type/test) from solo.yaml (pipeline section),
+#   plus any project gates and `solo-spec validate "<change>" --strict`. Run each; each must exit 0.
 ```
 
 Run the gates after every refactor step. (See the note on environment-dependent tests under "Verification" — a *skip* is not a failure.)
@@ -263,7 +263,7 @@ For complex bug fixes, spawn a subagent to write the reproduction test (in the t
 After completing any implementation:
 
 - [ ] Every new behavior has a corresponding test in the touched package's language (parametrized/table-driven where practical)
-- [ ] The **resolver-selected gates** pass (the exact commands from `gate-resolver.js` + `openspec validate "<change>" --strict`)
+- [ ] The **resolver-selected gates** pass (the exact commands from `solo-gate` + `solo-spec validate "<change>" --strict`)
 - [ ] Bug fixes include a reproduction test that failed before the fix
 - [ ] Test names describe the behavior being verified
 - [ ] No tests were skipped or disabled to get green
@@ -277,7 +277,7 @@ After completing any implementation:
 
 This skill is the **generic methodology**. The concrete, project-specific facts live outside it — read them, don't assume:
 
-- **Test commands per toolchain** → `mzspec.config.json` → `toolchains.<tc>.gates` (the resolver emits these for the files you touched). Don't hardcode `pytest`/`go test`/`pnpm test` — use what the config says.
-- **Invariants your tests must respect** → `mzspec.config.json` → `invariants` (e.g. data-isolation, refusal, determinism, append-only). A reproduction/edge test should assert the relevant one.
-- **Test-file patterns, frameworks, fixtures, DB/service setup, and any threshold gates** → the project's **`tdd` convention template** at `<templatesDir>/tdd/TEMPLATE.md` (default `openspec/templates/tdd/`). View it with `node .claude/workflows/lib/templates.js show tdd`. If absent, follow your repo's existing conventions and propose authoring one (`/opsx:template-create`).
-- **OpenSpec lifecycle.** Non-trivial work is spec-driven; the `/opsx:ship` pipeline runs a **Test(Red) phase before Implement** — failing tests first, then the implementation makes them green. Test evidence (output + coverage) is captured under `openspec/changes/<name>/evidence/`.
+- **Test commands per toolchain** → `solo.yaml` (pipeline section) → `toolchains.<tc>.gates` (the resolver emits these for the files you touched). Don't hardcode `pytest`/`go test`/`pnpm test` — use what the config says.
+- **Invariants your tests must respect** → `solo.yaml` (pipeline section) → `invariants` (e.g. data-isolation, refusal, determinism, append-only). A reproduction/edge test should assert the relevant one.
+- **Test-file patterns, frameworks, fixtures, DB/service setup, and any threshold gates** → the project's **`tdd` convention template** at `<templatesDir>/tdd/TEMPLATE.md` (default `.solo/spec/templates/tdd/`). View it with `solo-template show tdd`. If absent, follow your repo's existing conventions and propose authoring one (`/solo:template-create`).
+- **OpenSpec lifecycle.** Non-trivial work is spec-driven; the `/solo:implement` pipeline runs a **Test(Red) phase before Implement** — failing tests first, then the implementation makes them green. Test evidence (output + coverage) is captured under `.solo/spec/changes/<name>/evidence/`.

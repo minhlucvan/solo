@@ -1,7 +1,7 @@
 export const meta = {
   name: 'template',
   description:
-    'Author / update / remove / list the optional, skill-like task-planning templates under templatesDir (default openspec/templates/). A template is a folder <name>/TEMPLATE.md with name+description frontmatter and a body that is the planning guide ("readme") — HOW to break this kind of work into tasks for this project. Templates are OPTIONAL: during planning the agent lists them and uses one only if it matches; most of the time there is none and planning proceeds normally. Dispatched by args.action: "list" prints the catalog (read-only); "create" drafts a guide from --prompt and writes it; "update" revises an existing guide; "remove" deletes one. All file ops go through the templates CLI (.claude/workflows/lib/templates.js), the same way ship-code.js calls the gate-resolver CLI.',
+    'Author / update / remove / list the optional, skill-like task-planning templates under templatesDir (default .solo/spec/templates/). A template is a folder <name>/TEMPLATE.md with name+description frontmatter and a body that is the planning guide ("readme") — HOW to break this kind of work into tasks for this project. Templates are OPTIONAL: during planning the agent lists them and uses one only if it matches; most of the time there is none and planning proceeds normally. Dispatched by args.action: "list" prints the catalog (read-only); "create" drafts a guide from --prompt and writes it; "update" revises an existing guide; "remove" deletes one. All file ops go through the templates CLI (solo-template), the same way ship-code.js calls the gate-resolver CLI.',
   phases: [
     { title: 'Resolve', detail: 'list catalog / draft or load the guide body' },
     { title: 'Apply', detail: 'write / update / remove the template file' },
@@ -21,7 +21,7 @@ if (!['list', 'create', 'update', 'remove'].includes(action)) {
   throw new Error('template requires args { action: "list"|"create"|"update"|"remove", name?, ... }; got action=' + action)
 }
 if (action !== 'list' && !name) throw new Error(`template action "${action}" requires a name`)
-const CLI = 'node .claude/workflows/lib/templates.js'
+const CLI = 'solo-template'
 
 // ---------------------------------------------------------------- schemas
 const RESULT = {
@@ -46,8 +46,8 @@ if (action === 'list') {
   return {
     stage: 'list', ok: true, action, catalog: r.catalog || [],
     nextStep: (r.catalog || []).length
-      ? 'Templates listed. During /opsx:spec planning, apply one only if it matches the change.'
-      : 'No templates yet — that is fine. Author one with /opsx:template-create when a flow recurs.',
+      ? 'Templates listed. During /solo:spec planning, apply one only if it matches the change.'
+      : 'No templates yet — that is fine. Author one with /solo:template-create when a flow recurs.',
   }
 }
 
@@ -77,7 +77,7 @@ if (action === 'remove') {
         ? `First read the current guide: ${CLI} show ${name}. Revise it per the instruction below; preserve what still applies.`
         : `This is a NEW template. Confirm it does not already exist: ${CLI} show ${name} (expect "not found").`,
       fromChange
-        ? `Derive the guide from how change "${fromChange}" was planned — read openspec/changes/${fromChange}/{proposal.md,design.md,tasks.md} and generalize the task breakdown into a reusable playbook.`
+        ? `Derive the guide from how change "${fromChange}" was planned — read .solo/spec/changes/${fromChange}/{proposal.md,design.md,tasks.md} and generalize the task breakdown into a reusable playbook.`
         : `Guide intent: ${JSON.stringify(prompt || '')}`,
       `A good guide is a PLANNING PLAYBOOK, not the work itself: it tells a planner HOW to break this kind of change into tasks for THIS project's landscape — which sections/deliverables to cover, landscape-aware splits, which gates verify each task, and what to skip (YAGNI). Reference existing project standards rather than restating them.`,
       `Also produce a one-line "description" (when this template applies) if not already given (given: ${JSON.stringify(description || '')}).`,

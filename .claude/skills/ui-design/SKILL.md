@@ -8,7 +8,7 @@ tags: [ui, frontend]
 
 ## Overview
 
-UI design lives in `openspec/changes/<cNNNN-slug>/ui.md` — a sibling of `design.md` (architecture/logic) and `tasks.md`. But `ui.md` is not a first draft — it is a **formal design handoff document**. It captures:
+UI design lives in `.solo/spec/changes/<cNNNN-slug>/ui.md` — a sibling of `design.md` (architecture/logic) and `tasks.md`. But `ui.md` is not a first draft — it is a **formal design handoff document**. It captures:
 
 - Which **UX patterns** from the project this design follows (or intentionally diverges from)
 - The **abstract business flow** — the user's conceptual journey, independent of screens
@@ -32,7 +32,7 @@ A good `ui.md` makes implementation tasks concrete: each UI state becomes an acc
 
 Each project has its own tech stack, its own design conventions, and its own way of documenting design. Some have a `DESIGN.md`, some have design skills, some have nothing but the code itself. **Your first job is to find what already exists.**
 
-The `ux-pattern-audit` skill (`core/skills/ux-pattern-audit/SKILL.md`) can be run separately to produce a `openspec/patterns/ux-patterns.md` — but it's not required. If it exists, read it. If it doesn't, you'll discover the patterns as part of the design process below.
+The `ux-pattern-audit` skill (`core/skills/ux-pattern-audit/SKILL.md`) can be run separately to produce a `.solo/spec/patterns/ux-patterns.md` — but it's not required. If it exists, read it. If it doesn't, you'll discover the patterns as part of the design process below.
 
 ## The Design Process
 
@@ -45,16 +45,16 @@ Before proposing any UI, find and read what the project already says about its d
    - `docs/design/` directory or `docs/design.md`
    - `.claude/skills/*/SKILL.md` files that reference design, UI, or UX
    - `STYLE_GUIDE.md`, `BRAND.md`, or similar
-   - `openspec/patterns/ux-patterns.md` (the UX pattern reference, if it exists)
+   - `.solo/spec/patterns/ux-patterns.md` (the UX pattern reference, if it exists)
    - The project's `CLAUDE.md` for any design notes or invariants
 
-2. **Read the relevant capability specs** — `openspec/specs/<capability>/spec.md` — to understand the intended behavior the UI must support.
+2. **Read the relevant capability specs** — `.solo/spec/specs/<capability>/spec.md` — to understand the intended behavior the UI must support.
 
 3. **Read the frontend codebase** — browse the primary UI package to understand naming conventions, file organization, and how existing screens are structured.
 
 4. **Document what you found** in the `ui.md` "Design Language Reference" section: what design docs exist, what patterns you observed, what the design language is. This anchors everything that follows.
 
-> **If `openspec/patterns/ux-patterns.md` does not exist and this is the first UI design for the project**, consider running the `ux-pattern-audit` skill to create it. This is especially valuable for larger projects. For a small one-off change, you can document patterns inline in the `ui.md`.
+> **If `.solo/spec/patterns/ux-patterns.md` does not exist and this is the first UI design for the project**, consider running the `ux-pattern-audit` skill to create it. This is especially valuable for larger projects. For a small one-off change, you can document patterns inline in the `ui.md`.
 
 ### Step 2: Catalog UX Patterns
 

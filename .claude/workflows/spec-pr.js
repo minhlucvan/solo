@@ -1,10 +1,10 @@
 export const meta = {
   name: 'spec-pr',
   description:
-    'Open the SPEC PR for an OpenSpec change whose 6-axis review has APPROVED (stage 2 of the platform workflow: spec review & merge). Preflight (resolve the change, require review/REVIEW.md verdict=APPROVE + `node .claude/workflows/lib/openspec.js validate --strict`, clean tree) → Sync (merge the change delta specs into canonical openspec/specs/ via the openspec-sync-specs skill — the contract becomes law) → Spec PR (branch spec/<slug>, commit ONLY the spec artifacts + the synced canonical specs, push, `gh pr create --base main` a code-free spec PR, STOP — no auto-merge). The change stays ACTIVE for implementation. Honors dryRun (commit on the branch, no push/gh), base, reserveTokens, and worktree. --worktree runs the sync + commit inside an isolated git worktree so the main checkout stays on the base branch. Submodule-scoped: all git ops happen inside platform/; never touches the superproject.',
+    'Open the SPEC PR for an OpenSpec change whose 6-axis review has APPROVED (stage 2 of the platform workflow: spec review & merge). Preflight (resolve the change, require review/REVIEW.md verdict=APPROVE + `solo-spec validate --strict`, clean tree) → Sync (merge the change delta specs into canonical .solo/spec/specs/ via the solo-sync-specs skill — the contract becomes law) → Spec PR (branch spec/<slug>, commit ONLY the spec artifacts + the synced canonical specs, push, `gh pr create --base main` a code-free spec PR, STOP — no auto-merge). The change stays ACTIVE for implementation. Honors dryRun (commit on the branch, no push/gh), base, reserveTokens, and worktree. --worktree runs the sync + commit inside an isolated git worktree so the main checkout stays on the base branch. Submodule-scoped: all git ops happen inside platform/; never touches the superproject.',
   phases: [
     { title: 'Preflight', detail: 'resolve change, require REVIEW.md=APPROVE + validate --strict + clean tree' },
-    { title: 'Sync',      detail: 'merge delta specs into canonical openspec/specs/ (openspec-sync-specs)' },
+    { title: 'Sync',      detail: 'merge delta specs into canonical .solo/spec/specs/ (solo-sync-specs)' },
     { title: 'Spec PR',   detail: 'branch spec/<slug>, commit spec artifacts + synced specs, push, gh pr create (stops)' },
     { title: 'Hooks',     detail: 'fire after-spec-pr-opened agent hook (best-effort)' },
   ],
@@ -35,7 +35,7 @@ const SKILL = (name) => `the \`${name}\` skill (.claude/skills/${name}/SKILL.md)
 
 // ---------------------------------------------------------------- agent-form lifecycle hook (best-effort)
 // Workflow bodies cannot require() shared libs, so this compact runner is inlined per workflow.
-// Runs the repo-defined openspec/hooks/on-<event>.agent.md so a project can wire lifecycle events
+// Runs the repo-defined .solo/spec/hooks/on-<event>.agent.md so a project can wire lifecycle events
 // to a backlog board WITHOUT a built-in adapter or config.
 const HOOK_RESULT = {
   type: 'object', additionalProperties: false, required: ['found', 'ran'],
@@ -47,8 +47,8 @@ async function runAgentHook(event, contextLines) {
       `AGENT-FORM LIFECYCLE HOOK — event "${event}", OpenSpec change "${change}". BEST-EFFORT: NEVER fail; capture problems in errors[].`,
       `Context:`,
       ...contextLines,
-      `1. If openspec/hooks/on-${event}.agent.md does NOT exist → return { found:false, ran:false }. STOP (normal no-op — most repos have no hook).`,
-      `2. If it exists → READ it and FOLLOW its instructions as your task, using the context above. It may use gh/git/node. It typically reads the linked GitHub issue from openspec/changes/${change}/github.json and updates the issue/board. Summarise what you actually did in summary; set found:true and ran:true (or ran:false + an errors[] entry if its instructions failed).`,
+      `1. If .solo/spec/hooks/on-${event}.agent.md does NOT exist → return { found:false, ran:false }. STOP (normal no-op — most repos have no hook).`,
+      `2. If it exists → READ it and FOLLOW its instructions as your task, using the context above. It may use gh/git/node. It typically reads the linked GitHub issue from .solo/spec/changes/${change}/github.json and updates the issue/board. Summarise what you actually did in summary; set found:true and ran:true (or ran:false + an errors[] entry if its instructions failed).`,
       `Return { found, ran, summary, errors }.`,
     ].join('\n'),
     { schema: HOOK_RESULT, label: `hook:${event}`, phase: 'Hooks', agentType: 'general-purpose' },
@@ -101,11 +101,11 @@ const PRE = {
 const pre = await agent(
   [
     `Preflight the SPEC PR for OpenSpec change "${change}" (base "${base}"). Use Bash. Steps:`,
-    `1. TOOLS: test -f .claude/workflows/lib/openspec.js gh git node. gh is required (this opens a remote PR). If missing → ok=false+reason+STOP.`,
-    `2. node .claude/workflows/lib/openspec.js status --change "${change}" --json — capture changeRoot, the proposal path, design path, tasks path, and the delta-spec paths (specs/**/*.md under the change), and the change title. If the change does not exist → ok=false, reason="no such change — run /opsx:propose first", STOP.`,
-    `3. REVIEW GATE: read "<changeRoot>/review/REVIEW.md". Set reviewApproved=true ONLY if its Verdict is APPROVE. If the file is missing or Verdict is REVISE → reviewApproved=false, ok=false, reason="run /opsx:spec ${change} until it APPROVES before opening the spec PR".`,
-    `4. node .claude/workflows/lib/openspec.js validate "${change}" --strict (fallback non-strict). validateOk=true only if it passes. Else ok=false+reason+STOP.`,
-    `5. WORKING TREE: git status --porcelain. treeClean=true if empty OR the only changes are under openspec/ (spec authoring in flight). If unrelated code is dirty → ok=false, reason="commit or stash unrelated changes first".`,
+    `1. TOOLS: command -v solo-spec gh git node. gh is required (this opens a remote PR). If missing → ok=false+reason+STOP.`,
+    `2. solo-spec status --change "${change}" --json — capture changeRoot, the proposal path, design path, tasks path, and the delta-spec paths (specs/**/*.md under the change), and the change title. If the change does not exist → ok=false, reason="no such change — run /solo:propose first", STOP.`,
+    `3. REVIEW GATE: read "<changeRoot>/review/REVIEW.md". Set reviewApproved=true ONLY if its Verdict is APPROVE. If the file is missing or Verdict is REVISE → reviewApproved=false, ok=false, reason="run /solo:spec ${change} until it APPROVES before opening the spec PR".`,
+    `4. solo-spec validate "${change}" --strict (fallback non-strict). validateOk=true only if it passes. Else ok=false+reason+STOP.`,
+    `5. WORKING TREE: git status --porcelain. treeClean=true if empty OR the only changes are under .solo/spec/ (spec authoring in flight). If unrelated code is dirty → ok=false, reason="commit or stash unrelated changes first".`,
     `6. The change MUST have at least one delta spec (specPaths non-empty) — a spec PR with no spec changes is meaningless. If empty → ok=false, reason="no delta specs to merge".`,
     `Set ok=true only when reviewApproved && validateOk && treeClean && specPaths non-empty. Do NOT edit any file.`,
   ].join('\n'),
@@ -150,12 +150,12 @@ if (worktree) {
       `   cd into the worktree root (pwd)`,
       `   git switch -c "${branch}" "${base}"  (if the branch already exists, switch to it and reset to ${base}: git switch "${branch}").`,
       ``,
-      `2. SYNC: Invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into openspec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
+      `2. SYNC: Invoke Skill({ skill: "solo-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into .solo/spec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
       ``,
-      `3. VALIDATE: node .claude/workflows/lib/openspec.js validate --specs MUST pass after the merge. If not, fix the canonical specs and re-validate. Capture the list of changed canonical spec files (canonicalPaths).`,
+      `3. VALIDATE: solo-spec validate --specs MUST pass after the merge. If not, fix the canonical specs and re-validate. Capture the list of changed canonical spec files (canonicalPaths).`,
       ``,
       `4. STAGE ONLY SPEC ARTIFACTS (do NOT use git add -A):`,
-      `   git add "${pre.changeRoot}" openspec/specs/`,
+      `   git add "${pre.changeRoot}" .solo/spec/specs/`,
       `   Confirm git status shows no source/app/package code staged — if any non-spec/non-openspec file is staged, unstage it.`,
       ``,
       `5. COMMIT:`,
@@ -197,10 +197,10 @@ if (worktree) {
 
   const synced = await agent(
     [
-      `On a NEW branch "${branch}" created from "${base}", merge the delta specs for change "${change}" into the canonical specs. Use Bash + ${SKILL('openspec-sync-specs')}.`,
+      `On a NEW branch "${branch}" created from "${base}", merge the delta specs for change "${change}" into the canonical specs. Use Bash + ${SKILL('solo-sync-specs')}.`,
       `1. git switch -c "${branch}" "${base}"  (if the branch already exists, switch to it and reset to ${base}: git switch "${branch}").`,
-      `2. Invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into openspec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
-      `3. node .claude/workflows/lib/openspec.js validate --specs MUST pass after the merge. If not, fix the canonical specs and re-validate. Capture the list of canonical spec files changed (canonicalPaths). Do NOT commit yet.`,
+      `2. Invoke Skill({ skill: "solo-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into .solo/spec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
+      `3. solo-spec validate --specs MUST pass after the merge. If not, fix the canonical specs and re-validate. Capture the list of canonical spec files changed (canonicalPaths). Do NOT commit yet.`,
       `Return synced=true if the merge ran (even if idempotent no-op on an already-synced spec).`,
     ].join('\n'),
     { schema: SYNCED, label: 'sync-specs', phase: 'Sync', agentType: 'general-purpose' },
@@ -220,7 +220,7 @@ if (worktree) {
   const inlineFin = await agent(
     [
       `Commit the spec artifacts for change "${change}" (title "${pre.title}") on branch "${branch}". Use Bash. This PR carries the SPEC ONLY — proposal + delta specs + design + tasks + the synced canonical specs. NO production code.`,
-      `1. Stage ONLY the spec artifacts (do NOT use git add -A): git add "${pre.changeRoot}" openspec/specs/ . Confirm git status shows no source/app/package code staged — if any non-spec/non-openspec file is staged, unstage it.`,
+      `1. Stage ONLY the spec artifacts (do NOT use git add -A): git add "${pre.changeRoot}" .solo/spec/specs/ . Confirm git status shows no source/app/package code staged — if any non-spec/non-openspec file is staged, unstage it.`,
       `2. git commit -s -m "spec(${change}): ${pre.title}" -m "Review & merge the contract before implementation." -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>". Set committed.`,
       `3. Do NOT push and do NOT create a PR. Return the structured result.`,
     ].join('\n'),
@@ -246,8 +246,8 @@ const fin = await agent(
     dryRun
       ? `DRY RUN: stop here — do NOT push and do NOT run gh. Set pushed=false, prUrl=null, prExisted=false, notes="dry run".`
       : `1. Push: git push -u origin "${branch}".`,
-    dryRun ? `` : `2. Read the linked issue from openspec/changes/${change}/github.json (if it exists, it has an "issue.number"). Capture issueNumber for the PR body — if none, leave it empty.`,
-    dryRun ? `` : `3. Existing PR? gh pr view "${branch}" --json url,state 2>/dev/null. If OPEN → prExisted=true, reuse its url (the push updated it). Else: a) gh pr create --base "${base}" --head "${branch}" --title "spec(${change}): ${pre.title}" --body <body> where body = the proposal's what-and-why; a "## Spec contract" section listing the touched capabilities (${specCanonicalPaths.join(', ') || 'see openspec/specs/'}); a "## Review checklist" (requirements use SHALL/MUST+≥1 scenario; minimal/testable/consistent); a note "Merging this PR locks the contract; implementation follows via /opsx:ship ${change}"; and "🤖 Generated with [Claude Code](https://claude.com/claude-code)". b) If issueNumber is set, link the new PR to the issue's "Development" section via the GitHub GraphQL API: get the PR node ID (\`gh pr view <prNumber> --json id --jq .id\`), get the issue node ID (\`gh issue view <issueNumber> --json id --jq .id\`), then run \`gh api graphql -f query='mutation($issue:ID!,$pr:ID!){addLinkedIssue(input:{issueId:$issue,linkedPullRequestId:$pr}){issue{id}}}' -f issue=$ISSUE_ID -f pr=$PR_ID\` — this links the PR to the Development section WITHOUT auto-closing the issue (no "Closes"/"Fixes"/"Resolves" keywords used). Capture prUrl.`,
+    dryRun ? `` : `2. Read the linked issue from .solo/spec/changes/${change}/github.json (if it exists, it has an "issue.number"). Capture issueNumber for the PR body — if none, leave it empty.`,
+    dryRun ? `` : `3. Existing PR? gh pr view "${branch}" --json url,state 2>/dev/null. If OPEN → prExisted=true, reuse its url (the push updated it). Else: a) gh pr create --base "${base}" --head "${branch}" --title "spec(${change}): ${pre.title}" --body <body> where body = the proposal's what-and-why; a "## Spec contract" section listing the touched capabilities (${specCanonicalPaths.join(', ') || 'see .solo/spec/specs/'}); a "## Review checklist" (requirements use SHALL/MUST+≥1 scenario; minimal/testable/consistent); a note "Merging this PR locks the contract; implementation follows via /solo:implement ${change}"; and "🤖 Generated with [Claude Code](https://claude.com/claude-code)". b) If issueNumber is set, link the new PR to the issue's "Development" section via the GitHub GraphQL API: get the PR node ID (\`gh pr view <prNumber> --json id --jq .id\`), get the issue node ID (\`gh issue view <issueNumber> --json id --jq .id\`), then run \`gh api graphql -f query='mutation($issue:ID!,$pr:ID!){addLinkedIssue(input:{issueId:$issue,linkedPullRequestId:$pr}){issue{id}}}' -f issue=$ISSUE_ID -f pr=$PR_ID\` — this links the PR to the Development section WITHOUT auto-closing the issue (no "Closes"/"Fixes"/"Resolves" keywords used). Capture prUrl.`,
     dryRun ? `` : `4. LIFECYCLE (best-effort — NEVER fail the spec PR on this): extract the PR number from prUrl, then run \`node .claude/workflows/lib/lifecycle.js after-spec-pr-opened --change "${change}" --branch "${branch}" --spec-pr "<prUrl>" --spec-pr-number "<prNumber>"\`. It comments the linked ticket + records the spec PR ref; if the change isn't linked to a ticket it no-ops; if it errors, log and CONTINUE.`,
     `Return the structured result. If push/gh fails, set pushed=false/prUrl=null and explain in notes — the commit stands on ${branch}.`,
   ].filter(Boolean).join('\n'),
@@ -270,5 +270,5 @@ return {
   notes: fin ? fin.notes : 'spec-pr agent returned null',
   nextStep: dryRun
     ? `Dry run complete on ${branch}: spec artifacts + synced canonical specs committed. Inspect git log --stat, then re-run without dryRun to push + open the spec PR.`
-    : `Spec PR ${fin && fin.prExisted ? 'updated' : 'opened'}. After a human reviews & MERGES it (canonical specs land on ${base}), run /opsx:ship ${change} to implement against the locked contract.`,
+    : `Spec PR ${fin && fin.prExisted ? 'updated' : 'opened'}. After a human reviews & MERGES it (canonical specs land on ${base}), run /solo:implement ${change} to implement against the locked contract.`,
 }

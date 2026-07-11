@@ -11,7 +11,7 @@ the permanent regression guard.
   HUMAN                    AGENT                      CODEBASE
   ─────                    ─────                      ────────
     │                        │                           │
-    │  /opsx:debug           │                           │
+    │  /solo:debug           │                           │
     │  "button is broken"    │                           │
     │──────────────────────▶│                           │
     │                        │  ── INVESTIGATE ──       │

@@ -1,6 +1,6 @@
 ---
 name: ux-pattern-audit
-description: Discovers and documents a project's UX language — the abstract patterns, business flows, and visual concepts that make its design consistent. Use before creating the first ui.md in a project, when making UX-significant changes, or when a human requests a design audit. Outputs openspec/patterns/ux-patterns.md.
+description: Discovers and documents a project's UX language — the abstract patterns, business flows, and visual concepts that make its design consistent. Use before creating the first ui.md in a project, when making UX-significant changes, or when a human requests a design audit. Outputs .solo/spec/patterns/ux-patterns.md.
 tags: [ui, design]
 ---
 
@@ -8,7 +8,7 @@ tags: [ui, design]
 
 ## Overview
 
-A project's UX consistency comes from its **patterns** — the recurring solutions to common UX situations — not from its CSS variables or component library. This skill discovers and documents those patterns at an abstract, tech-stack agnostic level, producing a **UX Pattern Reference** (`openspec/patterns/ux-patterns.md`) that all future `ui.md` files anchor to.
+A project's UX consistency comes from its **patterns** — the recurring solutions to common UX situations — not from its CSS variables or component library. This skill discovers and documents those patterns at an abstract, tech-stack agnostic level, producing a **UX Pattern Reference** (`.solo/spec/patterns/ux-patterns.md`) that all future `ui.md` files anchor to.
 
 Unlike a component library or design token file, the UX Pattern Reference captures:
 - **UX patterns** — how the project handles navigation, forms, errors, loading, empty states, etc. — independent of any specific UI framework
@@ -21,7 +21,7 @@ Every project already has some form of design documentation (a `DESIGN.md`, a de
 
 - Before creating the first `ui.md` in a project (to establish the UX baseline)
 - When starting a change that introduces new UX patterns or significantly modifies existing ones
-- When the project's `openspec/patterns/ux-patterns.md` is missing or stale
+- When the project's `.solo/spec/patterns/ux-patterns.md` is missing or stale
 - When a human requests "audit the current UX patterns" or "document the design language"
 - When onboarding to a new or unfamiliar project
 
@@ -40,8 +40,8 @@ Before extracting anything from the codebase, find and read what the project alr
    - `STYLE_GUIDE.md` or `STYLE.md`
    - `BRAND.md` or `BRAND_GUIDELINES.md`
    - Any `README.md` sections about design or UI conventions
-   - `openspec/patterns/` directory (existing pattern reference)
-   - `openspec/specs/` — capability specs describe intended UX behavior
+   - `.solo/spec/patterns/` directory (existing pattern reference)
+   - `.solo/spec/specs/` — capability specs describe intended UX behavior
 
 2. **Read the project's CLAUDE.md** — it may contain design notes, invariants, or references to design skills.
 
@@ -137,7 +137,7 @@ Capture the high-level design language — the things you'd notice walking throu
 
 ### Step 5: Write the UX Pattern Reference
 
-Write the complete reference to `openspec/patterns/ux-patterns.md`. Use the following template:
+Write the complete reference to `.solo/spec/patterns/ux-patterns.md`. Use the following template:
 
 ```markdown
 # UX Pattern Reference — [Project Name]
@@ -185,7 +185,7 @@ If a pattern category isn't applicable or no consistent pattern was found, note 
 
 When the pattern reference already exists but may be stale:
 
-1. Read the existing `openspec/patterns/ux-patterns.md`
+1. Read the existing `.solo/spec/patterns/ux-patterns.md`
 2. Walk through the current codebase to verify each documented pattern still holds
 3. Note any divergences: "Pattern X has shifted — previously used modals, now uses slide-in panels"
 4. Update the reference with the current state
@@ -200,5 +200,5 @@ Before concluding the audit:
 - [ ] Patterns are described abstractly — no implementation-specific terminology
 - [ ] At least one abstract business flow is mapped for the project's primary user goal
 - [ ] Visual concepts are defined (character, density, language, tone, principles)
-- [ ] The output is written to `openspec/patterns/ux-patterns.md`
+- [ ] The output is written to `.solo/spec/patterns/ux-patterns.md`
 - [ ] If refreshing: changes from the previous version are documented

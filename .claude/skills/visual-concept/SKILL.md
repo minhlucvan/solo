@@ -8,7 +8,7 @@ description: |
   This is "plan mode but in HTML": propose a concept, review the rendered
   preview, request changes, iterate until approved. The HTML artifact
   becomes shared documentation for both human and AI readers.
-tags: [design, ui, concept, opsx]
+tags: [design, ui, concept, solo]
 ---
 
 # Visual Concept — Collaborative UI Concept Mode
@@ -36,10 +36,10 @@ HTML file (Tailwind CDN, no build step) with:
 
 ## Quick start
 
-Launch a new concept via the opsx command:
+Launch a new concept via the solo command:
 
 ```
-/opsx:concept "a bot overview dashboard with metric tiles and recent activity"
+/solo:concept "a bot overview dashboard with metric tiles and recent activity"
 ```
 
 The agent will:
@@ -56,7 +56,7 @@ The agent will:
 ╔══════════════════════════════════════════════════════════════╗
 ║  LOOP: Propose → Review → Revise → Approve                  ║
 ║                                                             ║
-║  1. HUMAN: /opsx:concept "describe concept"                 ║
+║  1. HUMAN: /solo:concept "describe concept"                 ║
 ║  2. AGENT: Creates .concepts/<slug>/ with template.html +   ║
 ║            README.md, starts live server, reports URL        ║
 ║  3. HUMAN: Views preview, requests change                    ║

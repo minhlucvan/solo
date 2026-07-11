@@ -53,9 +53,9 @@ def aggregate(project_root: Path) -> dict:
             pending.append(mod["name"])
 
         # Count changes
-        archive_dir = Path(mod["path"]) / "openspec" / "changes" / "archive"
+        archive_dir = Path(mod["path"]) / ".solo" / "spec" / "changes" / "archive"
         count_shipped = len(list(archive_dir.iterdir())) if archive_dir.is_dir() else 0
-        changes_dir = Path(mod["path"]) / "openspec" / "changes"
+        changes_dir = Path(mod["path"]) / ".solo" / "spec" / "changes"
         count_total = count_shipped + (
             len([c for c in changes_dir.iterdir() if c.is_dir() and c.name.startswith("c")])
             if changes_dir.is_dir() else 0

@@ -1,6 +1,6 @@
 ---
 name: ci-cd-and-automation
-description: Automates CI/CD pipeline setup, adapted for the Mezon Mentor Bot ("MeKnow") platform. Use when setting up or modifying build and deployment pipelines, the GitHub Actions workflow (.github/workflows/rag-engine.yml), quality gates, or the /opsx:ship verify step. Use when configuring the polyglot test runner (Python/uv, Go, TS/pnpm) with a pgvector service container or debugging CI failures.
+description: Automates CI/CD pipeline setup, adapted for the Mezon Mentor Bot ("MeKnow") platform. Use when setting up or modifying build and deployment pipelines, the GitHub Actions workflow (.github/workflows/rag-engine.yml), quality gates, or the /solo:implement verify step. Use when configuring the polyglot test runner (Python/uv, Go, TS/pnpm) with a pgvector service container or debugging CI failures.
 tags: [infra]
 ---
 
@@ -10,9 +10,9 @@ tags: [infra]
 
 Automate quality gates so that no change reaches `main` without passing the resolver-selected gates for every toolchain it touched. CI/CD is the enforcement mechanism for every other skill — it catches what humans and agents miss, and it does so consistently on every single change.
 
-This is a **polyglot** repo (`mezon-bot-ai`, consumed as the `platform/` git submodule). A single change can touch Python (`uv` workspace), Go (standalone modules, go 1.24), and TypeScript (`apps/portal`, pnpm). The gate resolver (`.claude/workflows/lib/gate-resolver.js`) maps each touched path to its owning package (nearest enclosing manifest) and runs that toolchain's gates — there is no single `make vet`/`make test`.
+This is a **polyglot** repo (`mezon-bot-ai`, consumed as the `platform/` git submodule). A single change can touch Python (`uv` workspace), Go (standalone modules, go 1.24), and TypeScript (`apps/portal`, pnpm). The gate resolver (`solo-gate`) maps each touched path to its owning package (nearest enclosing manifest) and runs that toolchain's gates — there is no single `make vet`/`make test`.
 
-**Shift Left:** Catch problems as early in the pipeline as possible. A bug caught in `ruff check` or `pyright` costs seconds; the same bug caught after merge costs hours. Move checks upstream — lint/typecheck before tests, tests before merge, merge before deploy. `/opsx:ship` runs these same resolver gates *before* it opens the PR, so failures are caught on your machine, not in review.
+**Shift Left:** Catch problems as early in the pipeline as possible. A bug caught in `ruff check` or `pyright` costs seconds; the same bug caught after merge costs hours. Move checks upstream — lint/typecheck before tests, tests before merge, merge before deploy. `/solo:implement` runs these same resolver gates *before* it opens the PR, so failures are caught on your machine, not in review.
 
 **Faster is Safer:** Smaller batches and more frequent releases reduce risk, not increase it. One OpenSpec change per PR is easier to debug than a quarter's worth of work. Frequent, small ships build confidence in the release process itself.
 
@@ -45,7 +45,7 @@ Pull Request Opened
 │    pnpm typecheck → pnpm lint → pnpm test                  │
 │    pnpm test:e2e   (gated tier — not every micro-change)   │
 │  Bench:  bash benchmarks/ci-free-gates.sh                  │
-│  Always: openspec validate "<change>" --strict             │
+│  Always: solo-spec validate "<change>" --strict             │
 └──────────────────────────────────────────────────────────┘
     │
     ▼
@@ -146,7 +146,7 @@ The deterministic `benchmark` job runs the **free ladder** (`benchmarks/ci-free-
 
 ### The OpenSpec verify step
 
-`/opsx:ship` runs its verify step by invoking the **resolver gates** for the touched toolchains — the same commands listed in the pipeline above (`ruff`/`ruff format --check`/`pyright`/`pytest` for Python members, `go build`/`go vet`/`go test -race` for Go modules, `pnpm typecheck`/`lint`/`test` for the portal, the bench ladder for bench changes) plus the always-on `openspec validate "<change>" --strict`. Green-locally on these gates is what green-in-CI looks like.
+`/solo:implement` runs its verify step by invoking the **resolver gates** for the touched toolchains — the same commands listed in the pipeline above (`ruff`/`ruff format --check`/`pyright`/`pytest` for Python members, `go build`/`go vet`/`go test -race` for Go modules, `pnpm typecheck`/`lint`/`test` for the portal, the bench ladder for bench changes) plus the always-on `solo-spec validate "<change>" --strict`. Green-locally on these gates is what green-in-CI looks like.
 
 ## Feeding CI Failures Back to Agents
 
@@ -203,13 +203,13 @@ The platform deploys the backend (`apps/backend`) and the Python/Go workers; the
 OpenSpec change approved
     │
     ▼
-/opsx:ship  → verify (resolver gates) → sync → CHANGELOG → commit → push → PR
+/solo:implement  → verify (resolver gates) → sync → CHANGELOG → commit → push → PR
     │ STOPS here (no auto-merge)        (all inside the platform/ submodule)
     ▼
 Human review + merge to main (submodule default branch)
     │
     ▼
-/opsx:archive (post-merge)
+/solo:archive (post-merge)
     │
     ▼
 Superproject gitlink bump (separate, MANUAL):
@@ -221,7 +221,7 @@ Deploy: backend + workers; alembic migrations run on deploy
 
 ### Faster is Safer, applied here
 
-- One change per PR, inside the submodule. The `/opsx:ship` verify gate runs the
+- One change per PR, inside the submodule. The `/solo:implement` verify gate runs the
   same resolver gates CI runs, so green-locally usually means green-in-CI.
 - Keep alembic migrations forward-only and additive where possible. Respect the
   **append-only versions** invariant: `BotVersion`/`KBVersion`/golden-set rows are
@@ -273,7 +273,7 @@ Designate someone responsible for keeping CI green. When the build breaks, the B
 ### PR Checks (branch protection)
 
 - **Required status checks:** `test`, `go-worker`, and `benchmark` must pass before merge (`judge-gates` is main/nightly, not a PR gate)
-- **Required reviews:** at least 1 approval (`/opsx:ship` opens the PR but never merges)
+- **Required reviews:** at least 1 approval (`/solo:implement` opens the PR but never merges)
 - **Branch protection:** no force-pushes to `main` (the submodule's default branch)
 
 ## CI Optimization
@@ -325,15 +325,15 @@ Slow CI pipeline?
   head`), `go-worker` (go 1.24 `go vet` + `go test -race`), `benchmark` (free
   ladder per PR), and `judge-gates` (LLM tier on main/dispatch). Checkout uses
   `submodules: recursive` because the repo is the `platform/` submodule.
-- **`/opsx:ship` runs the same verify gates** — the resolver-selected per-toolchain
-  gates plus `openspec validate "<change>" --strict` — locally before committing,
+- **`/solo:implement` runs the same verify gates** — the resolver-selected per-toolchain
+  gates plus `solo-spec validate "<change>" --strict` — locally before committing,
   pushing, and opening the PR via `gh`, and it **STOPS at the opened PR** (no
-  auto-merge). All of this happens inside the `platform/` submodule. `/opsx:archive`
+  auto-merge). All of this happens inside the `platform/` submodule. `/solo:archive`
   runs after the human merge; the superproject gitlink bump is a separate manual
   step.
 - The LLM benchmark gates (faithfulness >= 0.85, citation >= 0.95, p95 <= 12s)
   run nightly / on main — they are the product contract but not a per-PR gate.
-- Capture verification evidence under `openspec/changes/<name>/evidence/`.
+- Capture verification evidence under `.solo/spec/changes/<name>/evidence/`.
 - See the sibling `git-workflow-and-versioning` skill for branch/commit/PR
   discipline (and the submodule gitlink workflow) these gates enforce, and
   `documentation-and-adrs` for recording CI/infra decisions as ADRs or spec
@@ -349,5 +349,5 @@ After setting up or modifying CI:
 - [ ] The LLM `judge-gates` tier is gated to main / `workflow_dispatch`, never per-PR
 - [ ] Failures block merge (branch protection requires `test` / `go-worker` / `benchmark`)
 - [ ] No production secrets in the workflow YAML or logs
-- [ ] `openspec validate "<change>" --strict` runs regardless of toolchains touched
+- [ ] `solo-spec validate "<change>" --strict` runs regardless of toolchains touched
 - [ ] CI results feed back into the development loop
