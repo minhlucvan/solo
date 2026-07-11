@@ -9,6 +9,30 @@
 
 ---
 
+## 0. Decision (2026-07-11): no Python — parallelize the Workflow driver
+
+The Workflow tool already provides everything needed for the *in-session* fleet: parallel
+fan-out (`parallel`), pipelining with no inter-stage barrier (`pipeline`), per-agent git
+**worktree isolation** (`isolation:'worktree'`), and deterministic control flow. So the chosen
+path is **not** the Python control plane below — it is a parallel Workflow driver:
+**`.claude/workflows/develop-fleet.js`**, shipped alongside this doc.
+
+`develop-fleet.js` implements the §3 parallelization model natively: assess + the whole spec
+stage run concurrently across the backlog (per-change scratchpads, zero git writes), each
+change is implemented in its own git worktree concurrently, and the only single-writer steps
+(contract-sync, merge-to-base, regression) are serialized behind an async mutex. Milestones are
+ordered waves with a Product-Owner exit-gate barrier between them.
+
+**One hard limit to keep in mind:** the harness caps *concurrent* `agent()` calls at
+`min(16, cores-2)` per workflow. "24 workers" therefore means *24+ units kept in flight with
+~16 executing at any instant and the rest queued* — the driver is shaped to keep that ceiling
+saturated, not idle. The Python control plane (§2 onward) remains the design of record for the
+day you need to cross a boundary the in-session tool cannot: >16 true-concurrent, durability
+across session death, cron/webhook triggers, or a standing control plane you poke from outside.
+Until then, `develop-fleet.js` is the implementation.
+
+---
+
 ## 1. Motivation
 
 ### 1.1 The current bottleneck
