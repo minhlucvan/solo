@@ -12,11 +12,6 @@ natural boundaries and never have to write code, specs, or tests yourself.
 This runbook is the operational playbook: what to run, in what order, what you
 review at each gate, and how to recover when things stall.
 
-> **Want to see it first?** A complete, runnable example project lives in
-> [`examples/linkstash/`](../examples/linkstash/README.md) — two isolated
-> modules behind an interface contract, a working CLI, passing tests, and every
-> `solo-*` tool wired up. Run `uv sync` then follow its README.
-
 ---
 
 ## 0. Two Ways to Start

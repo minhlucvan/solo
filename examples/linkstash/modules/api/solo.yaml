@@ -1,7 +1,0 @@
-name: api
-description: "Command-line frontend that consumes core::store."
-toolchain: py
-depends_on: [core]
-interfaces:
-  provides: ["api::cli"]
-  consumes: ["core::store"]
