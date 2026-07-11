@@ -57,6 +57,10 @@ What Solo does:
 - Writes `.solo/state.json` at phase `init`, status `done`
 - Captures your goal in `docs/idea.md`
 - Scaffolds `docs/interfaces/` and `modules/`
+- Writes a project **`CLAUDE.md`** operating manual (from
+  `.claude/templates/CLAUDE.md`) — the autonomous, TDD-first, product-focused
+  rules every later phase runs under. `/solo:plan` fills in its
+  toolchain/test/run commands once they're decided.
 - Runs `git init`
 
 **Your job**: If Solo asks clarifying questions about the goal, answer them.

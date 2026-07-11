@@ -24,7 +24,12 @@ Consult these skills before acting:
 
 1. Design system architecture: C4 diagrams, data flow, tech stack.
 2. Write `docs/architecture.md`.
-3. Present to user for approval. Call `solo-state complete .solo/state.json architect --status approved`.
+3. **Fill in `CLAUDE.md` Project Specifics** — now that the toolchain and
+   commands are decided, replace the `<...>` placeholders in the project root
+   `CLAUDE.md` (Project Specifics section) with the real setup, test, lint/
+   typecheck, and run-the-app commands. Keep them in sync with `solo.yaml`. This
+   keeps the autonomous operating manual accurate for every later phase.
+4. Present to user for approval. Call `solo-state complete .solo/state.json architect --status approved`.
 
 ### Phase 3: Module Decomposition
 

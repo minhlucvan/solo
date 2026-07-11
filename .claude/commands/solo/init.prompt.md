@@ -5,6 +5,7 @@ tags: []
 
 Consult these skills before acting:
 - .claude/skills/incremental-implementation/SKILL.md
+- .claude/skills/test-driven-development/SKILL.md
 - .claude/skills/documentation-and-adrs/SKILL.md
 
 ## Instructions
@@ -18,6 +19,15 @@ Consult these skills before acting:
    - `docs/interfaces/` — directory for future interface specs
    - `modules/` — directory for future module sub-projects
 
-3. Initialize git: `git init`
+3. **Scaffold the project operating manual** — copy `.claude/templates/CLAUDE.md`
+   to the project root as `CLAUDE.md` and substitute:
+   - `{{PROJECT_NAME}}` → the project name
+   - `{{PROJECT_GOAL}}` → the one-line goal
+   Leave the `<...>` Project Specifics placeholders for `/solo:plan` to fill once
+   the toolchain and run/test commands are known. This manual is what makes every
+   downstream phase autonomous, TDD-driven, and product-focused — do not skip it.
 
-4. Report what was created and suggest next steps: `/solo:research` or `/solo:plan`
+4. Initialize git: `git init`
+
+5. Report what was created (including `CLAUDE.md`) and suggest next steps:
+   `/solo:research` or `/solo:plan`.

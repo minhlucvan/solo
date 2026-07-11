@@ -115,6 +115,7 @@ solo-count modules/core
 ```
 my-project/
 ├── solo.yaml                     # Parent orchestrator config
+├── CLAUDE.md                     # Autonomous solo-builder operating manual (from init)
 ├── .solo/
 │   └── state.json                # Parent state (decompose, integrate, review, ship)
 │
@@ -174,6 +175,8 @@ my-project/
 │   │   ├── solo-review.js
 │   │   └── solo-ship.js
 │   ├── skills/                   # Skill files
+│   ├── templates/                # Scaffolding templates
+│   │   └── CLAUDE.md             # Project operating manual copied by /solo:init
 │   ├── commands/                 # Slash commands
 │   │   └── solo/
 │   │       ├── init.prompt.md
