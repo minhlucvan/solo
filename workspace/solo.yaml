@@ -1,0 +1,23 @@
+project:
+  name: {{PROJECT_NAME}}
+  version: 0.1.0
+  description: "{{PROJECT_GOAL}}"
+
+goal: "{{PROJECT_GOAL}}"
+
+# Modules are added during /solo:plan (module decomposition).
+modules: []
+
+# Milestones are added during /solo:plan (from the PROJECT_BRIEF).
+milestones: []
+
+quality:
+  min-coverage: 80
+  type-check: strict
+  lint: ruff
+
+collaboration:
+  review_gates:
+    brief: approve
+    roadmap: review
+    ship: approve
