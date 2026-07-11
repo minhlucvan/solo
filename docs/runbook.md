@@ -34,7 +34,9 @@ init    research     plan  ─────────┘          develop      
 ```
 
 Every phase is a checkpoint. You can stop after any phase and pick up later
-with `/solo:resume`.
+with `/solo:resume`. After the first launch, new work runs through the
+**[change loop](#after-launch--exploring--adding-new-features)** rather than
+the full phase flow.
 
 ---
 
@@ -300,6 +302,221 @@ Solo:
 
 **Your job (Release Sign-off gate)**: Review the release artifacts and approve.
 Phase `ship` is marked `done`.
+
+---
+
+## After Launch — Exploring & Adding New Features
+
+The phase flow above (`init → … → ship`) builds the *first* version. Once you're
+shipping, new work arrives as **single changes** rather than a whole-project
+rebuild. Each new feature, fix, or improvement flows through Solo's OpenSpec
+**change loop** — the same discipline the DEVELOP pipeline runs internally, but
+driven one change at a time so you stay in control.
+
+```
+/solo:propose  →  /solo:spec  →  /solo:spec-pr  →  (merge)
+     →  /solo:plan-change  →  /solo:implement  →  /solo:address-review
+     →  /solo:merge-pr  →  /solo:archive
+```
+
+### 1. Propose the idea — `/solo:propose`
+```
+/solo:propose "Add OPML import so users can bring their RSS subscriptions"
+```
+Scaffolds `.solo/spec/changes/<change>/` with `proposal.md` (what / why /
+depends-on / exit criterion), `design.md`, `tasks.md`, delta specs, and
+`ui.md` if the change has a user-facing surface. This is where a raw idea
+becomes a tracked unit of work.
+
+### 2. Author + quality-assure the spec — `/solo:spec`
+```
+/solo:spec --change <change>
+```
+Drafts the spec, runs the **6-axis review** (Structure, Clarity, Testability,
+Minimality, Consistency, Completeness), auto-revises, and writes
+`review/REVIEW.md` with an **APPROVE / REVISE** verdict. You review the
+contract *before* any code exists.
+
+### 3. Land the contract — `/solo:spec-pr`
+```
+/solo:spec-pr --change <change>       # then merge the spec PR
+```
+Precondition: `REVIEW.md` = APPROVE and `solo-spec validate <change> --strict`
+passes. Syncs the delta specs into canonical `.solo/spec/specs/`, opens a
+**code-free spec PR**, and stops. Merging it makes the contract law — everything
+downstream builds against it.
+
+### 4. Plan the work — `/solo:plan-change`
+```
+/solo:plan-change --change <change>
+```
+Groups the change into a few TDD, single-toolchain work units under
+`.handoff/<change>/`. Writes no code and no branch — it's a **reviewable
+handoff** you can hand-edit before implementation.
+
+### 5. Implement (TDD) — `/solo:implement`
+```
+/solo:implement --change <change>
+```
+Precondition: the spec PR is merged. Per unit: **Red → Green → one commit**.
+Then Verify (per-toolchain gates via `solo-gate` + `solo-spec validate`),
+Review (code-review + security), Evidence, Sync RECONCILE, CHANGELOG, and opens
+the **code PR**. Stops at PR-opened — no auto-merge.
+
+### 6. Address review — `/solo:address-review`
+```
+/solo:address-review --change <change>
+```
+For each actionable human review comment: edits on the branch, re-runs the
+resolver-selected gates on touched files, makes a focused commit, replies to /
+resolves the thread, then stops for re-review. Never merges.
+
+### 7. Merge and archive — `/solo:merge-pr` → `/solo:archive`
+```
+/solo:merge-pr --change <change>      # auto-detects spec vs code PR
+/solo:archive --change <change>       # move to changes/archive/YYYY-MM-DD-<change>/
+```
+`merge-pr` runs preflight (incl. changelog), merges, closes linked issues, and
+fires the after-merge lifecycle. `archive` moves the change out of the active
+set so `solo-spec list` stays clean.
+
+> **Two PRs per change.** Solo deliberately separates the **spec PR**
+> (contract-only, no code) from the **code PR** (implementation against the
+> merged contract). Review the *what* before the *how*.
+
+---
+
+## Roadmap & Milestones
+
+Your roadmap is a first-class artifact, produced at PLAN and steering
+everything after it.
+
+- **`.solo/spec/PROJECT_BRIEF.md`** — defines the **milestones** and their
+  **exit gates** (e.g. `M0-foundation: "CLI can run"`, `M1-core: "Core API
+  passes all scenarios"`).
+- **`.solo/spec/ROADMAP.md`** — maps **milestone → capability → module**, so
+  every module knows which milestone it serves.
+- **`solo.yaml`** — declares milestones and their `depends-on` order, plus the
+  modules that realize them.
+
+```yaml
+milestones:
+  - name: M0-foundation
+    exit-gate: "CLI can run"
+    depends-on: []
+  - name: M1-core
+    exit-gate: "Core API passes all scenarios"
+    depends-on: [M0-foundation]
+```
+
+**How the roadmap drives work:**
+
+1. DEVELOP walks modules in dependency order (`solo-deps`) toward the current
+   milestone's exit gate.
+2. A **Milestone Exit gate** is a hard stop — Solo won't advance to the next
+   milestone until the current one's exit criterion is met and you accept it.
+3. New post-launch ideas become roadmap entries: propose them as changes
+   (`/solo:propose`) and slot them under the milestone they extend.
+
+**To evolve the roadmap**, edit `PROJECT_BRIEF.md` / `ROADMAP.md` (or ask Solo
+to), then let the change loop realize the new entries. The roadmap is the
+backlog; changes are how you burn it down.
+
+---
+
+## Progress Tracking
+
+Solo tracks progress deterministically in `.solo/state.json` files — one at the
+project root and one per module — so status is always accurate and resumable.
+
+### The live dashboard — `/solo:status`
+```
+/solo:status
+```
+Aggregates every `modules/*/.solo/state.json` into one view:
+current phase, per-module status with **change counts** (shipped vs pending),
+**blocked modules** (and what they're `blocked_on`), pending modules, completed
+modules, and **overall progress %**.
+
+### What's tracked, and where
+
+| Signal | Source | Read with |
+|---|---|---|
+| Project phase + timeline | root `.solo/state.json` | `solo-state read` |
+| Per-module phase | `modules/<n>/.solo/state.json` | `solo-status .` |
+| Shipped vs pending changes | `.solo/spec/changes/` | `solo-count <module>` |
+| Active vs archived changes | `.solo/spec/changes/[archive/]` | `solo-spec list` |
+| Gate approvals | `state.json` → `gates` | `solo-state read` |
+| Blocked modules + reason | aggregated state | `solo-status .` |
+
+### The state model
+
+Each phase moves through validated transitions — invalid ones are rejected, so
+the tracker never lies:
+
+```
+pending → in_progress → done → approved
+             │
+             ├→ blocked
+             └→ failed → in_progress (retry)
+```
+
+Because state is persisted at every transition, you get **checkpoint/resume for
+free**: close the session mid-DEVELOP and `/solo:resume` reconstructs exactly
+where each module left off.
+
+---
+
+## Quality Gates in Depth
+
+Solo enforces quality at every boundary. Most gates run **automatically with an
+auto-fix loop** (typically up to 2 rounds) and only escalate to you when the
+loop can't resolve them. The gates you personally sign off on are marked
+**(you)**.
+
+| Gate | Phase | Enforced by | On failure |
+|---|---|---|---|
+| Goal clarity **(you)** | IDEA | Solo → you | Asks more questions |
+| Research quality **(you)** | RESEARCH | Your review | Deeper research |
+| Architecture viability **(you)** | ARCHITECT | Your review | You redirect |
+| Interface completeness | DECOMPOSE | `solo` validation | Auto-fix missing interfaces |
+| Spec 6-axis review | DEVELOP | Parallel reviewers | Auto-revise (max 2) |
+| TDD Red | DEVELOP | Test run | Auto-fix (write the failing test) |
+| TDD Green | DEVELOP | Test run | Auto-fix (write the code) |
+| Code review (5-axis) | DEVELOP | Parallel reviewers | Auto-fix (max 2) |
+| Security review | DEVELOP | Security agents | Auto-fix or escalate |
+| Suite gates | DEVELOP | Toolchain via `solo-gate` | Auto-fix (ruff/mypy/pytest…) |
+| Coverage | DEVELOP | Coverage tool | Warn below `min-coverage` |
+| PO acceptance **(you)** | DEVELOP | Your review | Fix-forward loop (max 2) |
+| Milestone exit **(you)** | DEVELOP | Your review | Hard stop |
+| Integration tests | INTEGRATE | Test run | Auto-fix or escalate |
+| System audit **(you)** | REVIEW | AI + your triage | Fix critical, defer minor |
+| Regression | SHIP | CI suite | Blocks release |
+
+**The two review lenses, explained:**
+
+- **Spec 6-axis review** (before code): Structure, Clarity, Testability,
+  Minimality, Consistency, Completeness. Catches a bad *contract* before you
+  pay to build it.
+- **Code review 5-axis** (after code): correctness, readability, architecture,
+  security, performance. Catches a bad *implementation* before it merges.
+
+**The gate resolver — `solo-gate`.** Solo doesn't run every check on every
+change. It maps `git diff --name-only` to just the gates the touched files need
+(per toolchain), so a docs-only change doesn't run the full Python suite. This
+is what keeps the auto-fix loops fast.
+
+```
+git diff --name-only main...HEAD | solo-gate --stdin --json
+```
+
+**Configure the bar** in `solo.yaml`:
+```yaml
+quality:
+  min-coverage: 90
+  type-check: strict
+  lint: ruff
+```
 
 ---
 
