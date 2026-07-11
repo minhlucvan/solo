@@ -524,7 +524,7 @@ if (worktree) {
       ``,
       `6. SYNC (RECONCILE):`,
       `   - Confirm openspec/specs/ is clean: git diff --name-only -- openspec/specs/ (expect empty)`,
-      `   - Invoke the openspec-sync-specs skill to re-sync delta specs against canonical`,
+      `   - Invoke the solo-sync-specs skill to re-sync delta specs against canonical`,
       `   - DRIFT CHECK: if git diff --name-only -- openspec/specs/ is non-empty, set drift=true, driftPaths=those files, and REVERT`,
       `   - If drift=true, STOP after revert (return ok=false, failureLog="spec drift: <files>")`,
       ``,
@@ -775,14 +775,14 @@ if (!worktreeDidImplement) {
         ? [
             // LOCAL escape hatch: no prior spec PR — sync delta→canonical and KEEP the edits
             // (they are committed in the merge chore commit below). No drift guard here.
-            `Sync the delta specs for change "${change}" into the canonical specs: invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}". Merges ADDED/MODIFIED/REMOVED/RENAMED from ${pre.specPaths.join(', ')} into openspec/specs/<capability>/spec.md, idempotent.`,
+            `Sync the delta specs for change "${change}" into the canonical specs: invoke Skill({ skill: "solo-sync-specs" }) for change "${change}". Merges ADDED/MODIFIED/REMOVED/RENAMED from ${pre.specPaths.join(', ')} into openspec/specs/<capability>/spec.md, idempotent.`,
             `Do NOT commit (the merge phase stages openspec/specs/). Set synced=true if it ran, drift=false, driftPaths=[].`,
           ].join('\n')
         : [
             // REMOTE/spec-first: the contract was merged by /solo:spec-pr — this is a RECONCILE.
-            `RECONCILE the delta specs for change "${change}" against the already-merged canonical specs. Use Bash + Skill({ skill: "openspec-sync-specs" }).`,
+            `RECONCILE the delta specs for change "${change}" against the already-merged canonical specs. Use Bash + Skill({ skill: "solo-sync-specs" }).`,
             `1. Confirm openspec/specs/ is clean: git diff --name-only -- openspec/specs/ (expect empty).`,
-            `2. Invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}" — merge from ${pre.specPaths.join(', ')}, idempotent.`,
+            `2. Invoke Skill({ skill: "solo-sync-specs" }) for change "${change}" — merge from ${pre.specPaths.join(', ')}, idempotent.`,
             `3. DRIFT CHECK: git diff --name-only -- openspec/specs/ . If NON-EMPTY, implementation changed the contract beyond the merged spec PR → set drift=true, driftPaths=those files, and REVERT (git checkout -- openspec/specs/) so this run never silently changes the contract. If EMPTY, drift=false (contract already in sync).`,
             `Do NOT commit. Return synced, drift, driftPaths.`,
           ].join('\n'),

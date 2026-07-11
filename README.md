@@ -48,7 +48,7 @@ Solo is not just a CLI. It is a **full-stack SDLC framework** comprising:
 │  spec-review-and-quality │ code-review-and-quality            │
 │  test-driven-development │ security-and-hardening             │
 │  incremental-implementation │ git-workflow-and-versioning    │
-│  openspec-propose │ openspec-sync-specs │ ...                 │
+│  solo-propose │ solo-sync-specs │ ...                 │
 └──────────────────────┬──────────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────────┐
@@ -509,8 +509,8 @@ Solo leverages 22+ composable skills that provide domain knowledge to agents dur
 | `spec-driven-development` | Spec | Spec-first development methodology |
 | `planning-and-task-breakdown` | Plan | Task decomposition with acceptance criteria |
 | `ui-design` | Design | UX-pattern-driven UI design, `ui.md` artifact |
-| `openspec-propose` | Propose | Scaffold OpenSpec changes |
-| `openspec-sync-specs` | Contract | Sync delta specs to canonical |
+| `solo-propose` | Propose | Scaffold OpenSpec changes |
+| `solo-sync-specs` | Contract | Sync delta specs to canonical |
 
 Skills are loaded by tag matching. A skill with no tags is universal (always loaded). Skills with tags (e.g., `[security]`, `[ui]`) are loaded only when the current work unit has matching tags.
 

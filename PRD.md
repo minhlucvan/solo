@@ -231,7 +231,7 @@ Solo leverages 22+ composable skills that provide domain knowledge to agents. Sk
 
 | Category | Skills |
 |---|---|
-| **Specification** | spec-driven-development, spec-review-and-quality, openspec-propose, openspec-sync-specs |
+| **Specification** | spec-driven-development, spec-review-and-quality, solo-propose, solo-sync-specs |
 | **Implementation** | test-driven-development, incremental-implementation, code-simplification |
 | **Quality** | code-review-and-quality, security-and-hardening, debugging-and-error-recovery, debug-and-fix |
 | **Process** | git-workflow-and-versioning, documentation-and-adrs, ci-cd-and-automation, planning-and-task-breakdown |

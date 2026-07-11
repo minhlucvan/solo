@@ -1,10 +1,10 @@
 export const meta = {
   name: 'spec-pr',
   description:
-    'Open the SPEC PR for an OpenSpec change whose 6-axis review has APPROVED (stage 2 of the platform workflow: spec review & merge). Preflight (resolve the change, require review/REVIEW.md verdict=APPROVE + `solo-spec validate --strict`, clean tree) → Sync (merge the change delta specs into canonical openspec/specs/ via the openspec-sync-specs skill — the contract becomes law) → Spec PR (branch spec/<slug>, commit ONLY the spec artifacts + the synced canonical specs, push, `gh pr create --base main` a code-free spec PR, STOP — no auto-merge). The change stays ACTIVE for implementation. Honors dryRun (commit on the branch, no push/gh), base, reserveTokens, and worktree. --worktree runs the sync + commit inside an isolated git worktree so the main checkout stays on the base branch. Submodule-scoped: all git ops happen inside platform/; never touches the superproject.',
+    'Open the SPEC PR for an OpenSpec change whose 6-axis review has APPROVED (stage 2 of the platform workflow: spec review & merge). Preflight (resolve the change, require review/REVIEW.md verdict=APPROVE + `solo-spec validate --strict`, clean tree) → Sync (merge the change delta specs into canonical openspec/specs/ via the solo-sync-specs skill — the contract becomes law) → Spec PR (branch spec/<slug>, commit ONLY the spec artifacts + the synced canonical specs, push, `gh pr create --base main` a code-free spec PR, STOP — no auto-merge). The change stays ACTIVE for implementation. Honors dryRun (commit on the branch, no push/gh), base, reserveTokens, and worktree. --worktree runs the sync + commit inside an isolated git worktree so the main checkout stays on the base branch. Submodule-scoped: all git ops happen inside platform/; never touches the superproject.',
   phases: [
     { title: 'Preflight', detail: 'resolve change, require REVIEW.md=APPROVE + validate --strict + clean tree' },
-    { title: 'Sync',      detail: 'merge delta specs into canonical openspec/specs/ (openspec-sync-specs)' },
+    { title: 'Sync',      detail: 'merge delta specs into canonical openspec/specs/ (solo-sync-specs)' },
     { title: 'Spec PR',   detail: 'branch spec/<slug>, commit spec artifacts + synced specs, push, gh pr create (stops)' },
     { title: 'Hooks',     detail: 'fire after-spec-pr-opened agent hook (best-effort)' },
   ],
@@ -150,7 +150,7 @@ if (worktree) {
       `   cd into the worktree root (pwd)`,
       `   git switch -c "${branch}" "${base}"  (if the branch already exists, switch to it and reset to ${base}: git switch "${branch}").`,
       ``,
-      `2. SYNC: Invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into openspec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
+      `2. SYNC: Invoke Skill({ skill: "solo-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into openspec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
       ``,
       `3. VALIDATE: solo-spec validate --specs MUST pass after the merge. If not, fix the canonical specs and re-validate. Capture the list of changed canonical spec files (canonicalPaths).`,
       ``,
@@ -197,9 +197,9 @@ if (worktree) {
 
   const synced = await agent(
     [
-      `On a NEW branch "${branch}" created from "${base}", merge the delta specs for change "${change}" into the canonical specs. Use Bash + ${SKILL('openspec-sync-specs')}.`,
+      `On a NEW branch "${branch}" created from "${base}", merge the delta specs for change "${change}" into the canonical specs. Use Bash + ${SKILL('solo-sync-specs')}.`,
       `1. git switch -c "${branch}" "${base}"  (if the branch already exists, switch to it and reset to ${base}: git switch "${branch}").`,
-      `2. Invoke Skill({ skill: "openspec-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into openspec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
+      `2. Invoke Skill({ skill: "solo-sync-specs" }) for change "${change}": merge ADDED/MODIFIED/REMOVED/RENAMED from the change's delta specs (${pre.specPaths.join(', ')}) into openspec/specs/<capability>/spec.md. Idempotent — re-running is a no-op.`,
       `3. solo-spec validate --specs MUST pass after the merge. If not, fix the canonical specs and re-validate. Capture the list of canonical spec files changed (canonicalPaths). Do NOT commit yet.`,
       `Return synced=true if the merge ran (even if idempotent no-op on an already-synced spec).`,
     ].join('\n'),

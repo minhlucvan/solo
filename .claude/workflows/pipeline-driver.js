@@ -373,7 +373,7 @@ async function syncContract(c, label) {
   phase('Contract')
   const res = await agent(
     [
-      `Make change "${c}"'s contract law by merging its delta specs into the canonical spec tree. You are on "${base}". Use Bash + ${SKILL('openspec-sync-specs')}.`,
+      `Make change "${c}"'s contract law by merging its delta specs into the canonical spec tree. You are on "${base}". Use Bash + ${SKILL('solo-sync-specs')}.`,
       `1. For EACH capability dir D under openspec/changes/${c}/specs/, merge D/spec.md into openspec/specs/D/spec.md (create with Purpose + Requirements if missing; else apply ADDED/MODIFIED/REMOVED/RENAMED). Idempotent.`,
       `2. solo-spec validate "${c}" --strict --no-interactive (must pass).`,
       `3. Commit only if staged: git add openspec/specs && (git diff --cached --quiet || git commit -m "spec(${c}): sync contract to canonical [ship: skip ci]" --no-verify).`,

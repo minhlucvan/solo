@@ -102,7 +102,7 @@ const SCAFFOLD = {
 phase('Scaffold')
 const made = await agent(
   [
-    `Scaffold a new OpenSpec change from this request, then seed its proposal. Use Bash. Apply ${SKILL('openspec-propose')} for the numbering + scaffolding conventions.`,
+    `Scaffold a new OpenSpec change from this request, then seed its proposal. Use Bash. Apply ${SKILL('solo-propose')} for the numbering + scaffolding conventions.`,
     cwdNote,
     `Request (what to build): ${JSON.stringify(prompt || title)}`,
     title && title !== prompt ? `Human title: ${JSON.stringify(title)}` : '',

@@ -167,7 +167,7 @@ let pre = await agent(
     `3. IMPORTANT — detect delta specs by scanning the filesystem: find openspec/changes/${change}/specs/ -name 'spec.md' 2>/dev/null | sort. Capture these paths as specPaths. Set ready=true ONLY when proposal + tasks exist AND at least one delta spec.md is found under specs/. If no delta specs found, set ready=false, reason="no delta specs under specs/<capability>/ — draft them first".`,
     !dryRun ? `4. LIFECYCLE (best-effort): once change EXISTS, run \`node .claude/workflows/lib/lifecycle.js before-spec --change "${change}"\` (no-op when unlinked).` : '',
     !dryRun && slug
-      ? `5. If it does NOT exist: scaffold it now via "solo-spec new change "${change}"" and draft artifacts following ${SKILL('openspec-propose')} and ${SKILL('spec-driven-development')}.`
+      ? `5. If it does NOT exist: scaffold it now via "solo-spec new change "${change}"" and draft artifacts following ${SKILL('solo-propose')} and ${SKILL('spec-driven-development')}.`
       : `5. If it does NOT exist: set exists=false, ready=false, reason="change not found"${dryRun ? ' (dryRun)' : ' (no slug given to draft)'} and STOP.`,
     `Return the structured result. The "specPaths" field must be populated from the filesystem scan (step 3), NOT from openspec status.`,
   ].filter(Boolean).join('\n'),

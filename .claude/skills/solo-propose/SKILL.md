@@ -1,5 +1,5 @@
 ---
-name: openspec-propose
+name: solo-propose
 description: Creates a new OpenSpec change with the standard artifact structure — proposal.md, design.md, tasks.md, ui.md, and delta specs. Detects when a change has a user-facing surface and creates ui.md. Includes design language discovery guidance.
 tags: []
 ---

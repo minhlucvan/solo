@@ -1,5 +1,5 @@
 ---
-name: openspec-sync-specs
+name: solo-sync-specs
 description: Merges a change's delta specs into the canonical openspec/specs/ tree. Idempotent — re-running is a no-op.
 tags: []
 ---
