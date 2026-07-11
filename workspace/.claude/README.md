@@ -1,8 +1,11 @@
-# .claude/ — Solo tooling (bundled)
+# .claude/ — Solo tooling (workspace-owned)
 
-This directory carries the **full Solo tooling** for building this product — a
-self-contained copy that ships with the workspace, so a scaffolded project runs
-the whole pipeline with no external install step.
+This directory carries the **full Solo tooling** for building products — the
+`/solo:*` commands, engineering skills, subagents, workflows, and hooks. It is
+part of the **workspace surface** and is the **home** of this tooling (the Solo
+framework repo keeps no `.claude/` of its own). Because it ships inside the
+`workspace/` template, a scaffolded project runs the whole pipeline with no
+external install step.
 
 ```
 .claude/

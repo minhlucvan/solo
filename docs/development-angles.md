@@ -1,79 +1,79 @@
 # Two Development Angles: Framework vs Workspace
 
-Solo cleanly separates two kinds of work. They use different directories,
-different `CLAUDE.md` manuals, and different mindsets. Knowing which one you're in
-prevents the most common confusion — editing the tool when you meant to build the
-product, or vice versa.
+Solo cleanly separates two **development surfaces**. They use different
+directories, different `CLAUDE.md` manuals, and different mindsets. Knowing which
+one you're on prevents the most common confusion — editing the tool when you meant
+to build the product, or vice versa.
+
+The key separation of concerns: **the `.claude/` tooling (commands, agents,
+skills, workflows, hooks) belongs to the workspace surface.** It lives in
+`workspace/.claude/` — the framework surface (the root) has no `.claude/` of its own.
 
 ```
-┌──────────────────────────────┐        install         ┌──────────────────────────────┐
-│   ANGLE 1 — SOLO FRAMEWORK    │  ───────────────────▶  │   ANGLE 2 — WORKSPACE        │
-│   (the tooling)              │   /solo:init copies     │   (the product)              │
-│                              │   workspace/ + tooling  │                              │
-│  solo/         Python CLIs   │                         │  CLAUDE.md   product manual  │
-│  .claude/      commands,     │                         │  docs/       product/research│
-│               skills, agents │                         │              /engineering    │
-│  workspace/    the template  │                         │  modules/    the code        │
-│  CLAUDE.md     framework      │                         │  .claude/    installed tools │
-│               dev manual     │                         │  solo.yaml   config          │
-└──────────────────────────────┘                         └──────────────────────────────┘
-        you improve the tool                                  the tool builds the product
+┌──────────────────────────────┐      scaffold from      ┌──────────────────────────────┐
+│  SURFACE 1 — SOLO FRAMEWORK   │  ───────────────────▶   │  SURFACE 2 — WORKSPACE       │
+│  (builds the tooling)        │   copy workspace/ +      │  (an instance product)       │
+│                              │   fill + init            │                              │
+│  solo/     Python CLIs       │                          │  CLAUDE.md   product manual  │
+│  tests/    pytest suite      │                          │  .claude/    the tooling ◀── │  ← lives here
+│  docs/     framework docs    │                          │  docs/       product/research│
+│  workspace/  the template ───┼── contains Surface 2 ───▶│  modules/    the code        │
+│              (incl. .claude) │                          │  solo.yaml   config          │
+└──────────────────────────────┘                          └──────────────────────────────┘
+     no .claude/ at root                                    runs the /solo:* pipeline
 ```
 
-## Angle 1 — Developing the Solo framework
+## Surface 1 — The Solo framework
 
-**Where:** this repository. **Manual:** the repo's root `CLAUDE.md`.
+**Where:** this repository's root. **Manual:** the root `CLAUDE.md`.
 
-You are improving the *mechanism*: the `solo-*` Python CLIs (`solo/` + `tests/`),
-the `/solo:*` commands, the skills, the subagents, and the `workspace/` template
-that gets scaffolded into new projects.
+You improve the *mechanism*: the `solo-*` Python CLIs (`solo/` + `tests/`), the
+framework docs, and the `workspace/` template — which itself contains Surface 2
+(its `CLAUDE.md` and the full `.claude/` tooling).
 
 - Work is TDD against `pytest`; gates are `pytest` + `ruff` + `mypy`.
-- `workspace/` and `.claude/` are **public API** — a change here ships to every new
-  project on its next install. Keep the contracts (state schema, CLI JSON,
-  command names, template shape) stable or migrate call sites.
+- The root has **no `.claude/`** — the `/solo:*` commands, skills, agents, and
+  workflows are workspace concerns and live in `workspace/.claude/`. Edit them there.
+- `workspace/` (template shape), the state schema, CLI JSON, and command names are
+  **public API** — a change ships to every new project. Keep them stable or migrate.
 - If your change is really about building a product feature, it belongs in a
   workspace, not here.
 
-## Angle 2 — Building a workspace (product)
+## Surface 2 — A workspace (product)
 
-**Where:** a project scaffolded by `/solo:init`. **Manual:** that project's root
-`CLAUDE.md` (installed from `workspace/CLAUDE.md`).
+**Where:** a project scaffolded from the `workspace/` template. **Manual:** that
+project's root `CLAUDE.md` (from `workspace/CLAUDE.md`).
 
 You are building the *product*: running discovery → plan → develop → integrate →
-review → ship on your app. You never edit the tooling under `.claude/` here — you
-*use* it.
+review → ship on your app, using the `.claude/` tooling that ships with the project.
 
 - Work follows the pipeline in [`runbook.md`](runbook.md).
 - Docs live in the standard tree ([`docs/README.md`](README.md)).
 - Product code lives in `modules/`, developed test-first behind interface contracts.
+- The tooling under `.claude/` is workspace-owned. When *building a product* you
+  use it; when *improving the tooling itself* you're maintaining the `workspace/`
+  template (Surface 1's job), which is where the tooling actually lives.
 
-## The bridge: installation
+## The bridge: scaffolding
 
-`/solo:init` (backed by the `workspace-install` skill) is the one-way bridge from
-Angle 1 to Angle 2:
+Starting a product = create Surface 2 from the `workspace/` template (backed by the
+`workspace-install` skill):
 
-1. Copies the whole `workspace/` template → the new project — its own `CLAUDE.md`,
-   `docs/`, `solo.yaml`, `modules/`, **and the bundled `.claude/` tooling**
-   (commands, skills, agents, workflows, hooks). One copy; no separate fetch.
-2. Fills `{{PROJECT_NAME}}` / `{{PROJECT_GOAL}}`.
-3. Initializes state and git.
+1. Copy the whole `workspace/` template → the new project — its `CLAUDE.md`,
+   `docs/`, `solo.yaml`, `modules/`, **and the `.claude/` tooling** (commands,
+   skills, agents, workflows, hooks). One copy; the tooling is already inside.
+2. Fill `{{PROJECT_NAME}}` / `{{PROJECT_GOAL}}`.
+3. Initialize state and git.
 
-The resulting workspace is **self-contained and portable** — it carries its own
-pinned copy of the tooling. To upgrade a workspace to a newer Solo, re-run
-`/solo:init` in it: only the `.claude/` tooling refreshes; product code and docs
-are untouched.
+The result is **self-contained and portable** — it carries its own pinned copy of
+the tooling. To upgrade it to a newer Solo, refresh its `.claude/` from a newer
+`workspace/` template; product code and docs are untouched.
 
-> **Framework maintainers:** `workspace/.claude/` is a *mirror* of `.claude/`.
-> `.claude/` is the source of truth — after editing any command/skill/agent/
-> workflow, run `scripts/sync-workspace-tooling.sh` (and `--check` in CI) so the
-> template ships the latest tooling.
+## Which surface am I on? — quick test
 
-## Which am I in? — quick test
-
-| If you're editing… | You're in… |
+| If you're editing… | You're on… |
 |---|---|
-| `solo/*.py`, `tests/`, `.claude/commands`, `.claude/skills`, `.claude/agents`, `workspace/` | **Framework** |
+| `solo/*.py`, `tests/`, the root `CLAUDE.md`, framework `docs/` | **Framework** |
+| `workspace/.claude/...` (a command, skill, agent, or workflow) | **Framework** (maintaining the template's tooling) |
 | `docs/product`, `docs/research`, `docs/engineering`, `modules/`, product `src/` | **Workspace** |
-| the root `CLAUDE.md` of a repo that also has `solo/` and `workspace/` | **Framework** |
 | a `CLAUDE.md` next to a `solo.yaml` with real modules | **Workspace** |
