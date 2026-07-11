@@ -79,11 +79,16 @@ What Solo does:
 - Captures your goal in `docs/idea.md`
 - Scaffolds the **standardized `docs/` tree** (`product/`, `research/`,
   `engineering/`) + `docs/README.md`, and `modules/`
-- Writes a project **`CLAUDE.md`** operating manual (from
-  `.claude/templates/CLAUDE.md`) — the autonomous, TDD-first, product-focused
-  rules every later phase runs under. `/solo:plan` fills in its
-  toolchain/test/run commands once they're decided.
+- **Installs the workspace** from the `workspace/` template (via the
+  `workspace-install` skill): its own **`CLAUDE.md`** operating manual — the
+  autonomous, TDD-first, product-focused rules every later phase runs under —
+  plus the Solo tooling copied into the project's `.claude/`. `/solo:plan` fills
+  in `CLAUDE.md`'s toolchain/test/run commands once they're decided.
 - Runs `git init`
+
+> **Two angles.** `/solo:init` is the bridge from the **Solo framework** (the
+> tooling) to a **workspace** (your product). They're separate development
+> concerns — see [`development-angles.md`](development-angles.md).
 
 For **brownfield**, run `/solo:init` inside the existing repo (or point Solo at
 it); the audit in DISCOVERY maps what's already there.

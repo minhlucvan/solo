@@ -1,36 +1,43 @@
 ---
 tags: []
 ---
-# /solo:init — Scaffold a new Solo project
+# /solo:init — Install a new Solo workspace (product project)
 
 Consult these skills before acting:
+- .claude/skills/workspace-install/SKILL.md
 - .claude/skills/incremental-implementation/SKILL.md
 - .claude/skills/test-driven-development/SKILL.md
 - .claude/skills/documentation-and-adrs/SKILL.md
 
+Init is an **installation**: it scaffolds a self-contained **workspace** (the
+product) from the `workspace/` template and installs the Solo tooling into it.
+This keeps the two development angles separate — the Solo *framework* (this repo)
+vs the *workspace* product you're about to build.
+
 ## Instructions
 
-1. Ask the user for their project goal if not provided in args.
+1. Ask the user for the project **name** and one-line **goal** if not in args.
+   Decide the **target** directory (default: current dir if empty, else a new
+   `./<name>/` subdir; never clobber existing product files).
 
-2. Create the project structure:
-   - `solo.yaml` with the user's project name
-   - `.solo/state.json` — call `solo-state write --phase init --status done`
-   - `docs/idea.md` — capture the goal
-   - The **standardized `docs/` tree** — `docs/product/`, `docs/research/`,
-     `docs/engineering/` (with `interfaces/` and `decisions/` subdirs), and a
-     `docs/README.md` describing the layout (copy the canonical map from the
-     framework's `docs/README.md`). See the `project-discovery` skill.
-   - `modules/` — directory for future module sub-projects
+2. Run the **`workspace-install`** skill to:
+   - Copy `workspace/` → target (`CLAUDE.md`, `solo.yaml`, `README.md`,
+     `.gitignore`, the standardized `docs/` tree, `modules/`, `integration/`, `.solo/`).
+   - Substitute `{{PROJECT_NAME}}` and `{{PROJECT_GOAL}}` in the copied files
+     (leave the `<...>` Project Specifics in `CLAUDE.md` for `/solo:plan`).
+   - Install the tooling into the target `.claude/` — copy `commands/solo/`,
+     `skills/`, and `agents/` from this framework.
+   - Initialize state (`solo-state write .solo/state.json --phase init --status done`)
+     and `git init`.
 
-3. **Scaffold the project operating manual** — copy `.claude/templates/CLAUDE.md`
-   to the project root as `CLAUDE.md` and substitute:
-   - `{{PROJECT_NAME}}` → the project name
-   - `{{PROJECT_GOAL}}` → the one-line goal
-   Leave the `<...>` Project Specifics placeholders for `/solo:plan` to fill once
-   the toolchain and run/test commands are known. This manual is what makes every
-   downstream phase autonomous, TDD-driven, and product-focused — do not skip it.
+3. Capture the goal in `docs/idea.md` (already templated — ensure it reads well).
 
-4. Initialize git: `git init`
+4. Verify: no leftover `{{...}}` tokens, the `docs/` tree and `.claude/` tooling
+   are present.
 
-5. Report what was created (including `CLAUDE.md`) and suggest next steps:
-   `/solo:research` or `/solo:plan`.
+5. Report what was installed (including `CLAUDE.md` and the `.claude/` tooling) and
+   suggest next steps: `/solo:discover` (greenfield or brownfield) or `/solo:plan`.
+
+> **Re-install / upgrade:** running `/solo:init` in an existing workspace only
+> refreshes the `.claude/` tooling to the current framework version — product code
+> and docs are untouched.

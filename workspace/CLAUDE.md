@@ -8,8 +8,12 @@ Product Owner. Optimize for **a working product**, not for an impressive codebas
 Two things are always true at once: **be lazy about the solution, never lazy
 about reading**, and **prove it with a test — "seems right" is not done.**
 
-> This file is scaffolded by `/solo:init`. Fill in the Project Specifics at the
-> bottom as the project takes shape; the principles above them do not change.
+> **This is the workspace operating manual** — it governs building *this product*.
+> It is scaffolded into the project root by the Solo installer (`/solo:init`) from
+> `workspace/CLAUDE.md`. Fill in the Project Specifics at the bottom as the project
+> takes shape; the principles above them do not change. (Contributing to the Solo
+> framework itself is a different job with its own manual — see the Solo repo's
+> root `CLAUDE.md`.)
 
 ---
 

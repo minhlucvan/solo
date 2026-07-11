@@ -17,6 +17,14 @@ Solo is not just a CLI. It is a **full-stack SDLC framework** comprising:
 - **Multi-module engine** — isolated module development behind interface contracts
 - **Integration orchestrator** — wires independently-developed modules together
 
+### Two development angles
+
+Solo separates the **framework** (this repo — the tooling: `solo/`, `.claude/`,
+and the `workspace/` template) from a **workspace** (the product you build with
+it). `/solo:init` installs a self-contained workspace from the `workspace/`
+template and copies the tooling into it. The two use different `CLAUDE.md`
+manuals and different mindsets — see **[docs/development-angles.md](docs/development-angles.md)**.
+
 ---
 
 ## Architecture
@@ -112,6 +120,10 @@ solo-count modules/core
 
 ## Project Structure
 
+This is the layout of a **workspace** (a product project) that `/solo:init`
+installs. The **framework repo** itself additionally holds `solo/` (the Python
+package), `tests/`, and `workspace/` (the template this layout is scaffolded from).
+
 ```
 my-project/
 ├── solo.yaml                     # Parent orchestrator config
@@ -174,10 +186,8 @@ my-project/
 │   │   ├── solo-integrate.js
 │   │   ├── solo-review.js
 │   │   └── solo-ship.js
-│   ├── skills/                   # Skill files
+│   ├── skills/                   # Skill files (incl. workspace-install)
 │   ├── agents/                   # Subagents: product-owner, researcher, architect, developer
-│   ├── templates/                # Scaffolding templates
-│   │   └── CLAUDE.md             # Project operating manual copied by /solo:init
 │   ├── commands/                 # Slash commands
 │   │   └── solo/
 │   │       ├── init.prompt.md
