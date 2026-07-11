@@ -17,6 +17,14 @@ Solo is not just a CLI. It is a **full-stack SDLC framework** comprising:
 - **Multi-module engine** — isolated module development behind interface contracts
 - **Integration orchestrator** — wires independently-developed modules together
 
+### Two development angles
+
+Solo separates the **framework** (this repo — the tooling: `solo/`, `.claude/`,
+and the `workspace/` template) from a **workspace** (the product you build with
+it). `/solo:init` installs a self-contained workspace from the `workspace/`
+template and copies the tooling into it. The two use different `CLAUDE.md`
+manuals and different mindsets — see **[docs/development-angles.md](docs/development-angles.md)**.
+
 ---
 
 ## Architecture
@@ -112,19 +120,24 @@ solo-count modules/core
 
 ## Project Structure
 
+This is the layout of a **workspace** (a product project) that `/solo:init`
+installs. The **framework repo** itself additionally holds `solo/` (the Python
+package), `tests/`, and `workspace/` (the template this layout is scaffolded from).
+
 ```
 my-project/
 ├── solo.yaml                     # Parent orchestrator config
+├── CLAUDE.md                     # Autonomous solo-builder operating manual (from init)
 ├── .solo/
 │   └── state.json                # Parent state (decompose, integrate, review, ship)
 │
-├── docs/
-│   ├── idea.md                   # Goal statement
-│   ├── research.md               # Research synthesis
-│   ├── architecture.md           # System architecture
-│   └── interfaces/               # Canonical interface specs (source of truth)
-│       ├── core--api.md
-│       └── api--web.md
+├── docs/                         # Standard structure (see docs/README.md)
+│   ├── idea.md                   # The seed idea
+│   ├── product/                  # Product Owner: brief, prd, personas, user-stories
+│   ├── research/                 # Researcher: market-landscape, competitor, technical-approach
+│   ├── engineering/              # Architect: architecture, tech-stack, decisions/
+│   │   └── interfaces/           # Canonical interface specs (source of truth)
+│   └── audit/                    # Brownfield only: current-state of an existing codebase
 │
 ├── modules/                      # Isolated module projects
 │   ├── core/
@@ -173,11 +186,15 @@ my-project/
 │   │   ├── solo-integrate.js
 │   │   ├── solo-review.js
 │   │   └── solo-ship.js
-│   ├── skills/                   # Skill files
+│   ├── skills/                   # Skill files (incl. workspace-install)
+│   ├── agents/                   # Subagents: product-owner, researcher, architect, developer
 │   ├── commands/                 # Slash commands
 │   │   └── solo/
 │   │       ├── init.prompt.md
+│   │       ├── discover.prompt.md
+│   │       ├── brainstorm.prompt.md
 │   │       ├── research.prompt.md
+│   │       ├── prd.prompt.md
 │   │       ├── plan.prompt.md
 │   │       ├── develop.prompt.md
 │   │       ├── integrate.prompt.md
